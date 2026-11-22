@@ -3,8 +3,8 @@ import CustomLabelsProvider from './components/CustomLabelsProvider';
 import './i18n';
 import { useTranslation } from 'react-i18next';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { useEffect, useState } from 'react';
-import { Alert, Platform } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, AppState, Platform } from 'react-native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { auth } from './authClient';
 import { addSavedCalculations, calculationStore, getSavedCalculations, saveCalculationWithRows, updateSavedCalculations } from './calculationStorage';
@@ -26,9 +26,15 @@ import * as Sharing from 'expo-sharing';
 import { createLocalCalculationHistory, HISTORY_KEY } from './localCalculationHistory';
 import { parseTableCsv } from './tableCsvExport';
 import { parseDataBackup } from './dataBackup';
+import { getWebBackupDirectory, setWebBackupDirectory } from './webDailyBackup';
 
 const localHistory = createLocalCalculationHistory(AsyncStorage);
 const MAX_INPUT_DIGITS = 15;
+const AUTO_BACKUP_DATE_KEY = 'calc.autoBackup.lastSlot.v2';
+const AUTO_BACKUP_ENABLED_KEY = 'calc.autoBackup.enabled.v1';
+const AUTO_BACKUP_FOLDER_KEY = 'calc.autoBackup.folderUri.v1';
+const AUTO_BACKUP_FILE_NAME = 'calc-daily-backup';
+const WEB_AUTO_BACKUP_FILE_NAME = 'calc-daily-backup.json';
 
 export default function App() {
   return <ProProvider><AppContent /></ProProvider>;
@@ -54,12 +60,219 @@ function AppContent() {
   const [authVisible, setAuthVisible] = useState(false);
   const [accountVisible, setAccountVisible] = useState(false);
   const [historyEntries, setHistoryEntries] = useState([]);
+  const [dailyBackupEnabled, setDailyBackupEnabled] = useState(null);
+  const autoBackupRunning = useRef(false);
+  const autoBackupFolderPromise = useRef(null);
   const historyError = () => Alert.alert(t('Error'), t('Calculation history could not be saved on this device.'));
   useEffect(() => {
     const unsubscribe = localHistory.subscribe(setHistoryEntries);
     void localHistory.load().catch(historyError);
     return unsubscribe;
   }, []);
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(AUTO_BACKUP_ENABLED_KEY).then(value => {
+      if (active) setDailyBackupEnabled(value !== 'false');
+    }).catch(() => { if (active) setDailyBackupEnabled(true); });
+    return () => { active = false; };
+  }, []);
+
+  const toggleDailyBackup = async enabled => {
+    setDailyBackupEnabled(enabled);
+    try { await AsyncStorage.setItem(AUTO_BACKUP_ENABLED_KEY, String(enabled)); }
+    catch (error) {
+      setDailyBackupEnabled(!enabled);
+      Alert.alert(t('Error'), error?.message || t('Please try again.'));
+    }
+  };
+
+  const findDailyBackup = async directoryUri => {
+    const files = await FileSystem.StorageAccessFramework.readDirectoryAsync(directoryUri);
+    return files.find(uri => {
+      const name = decodeURIComponent(uri.split('/').pop()?.split('?')[0] || '').split('/').pop();
+      return name === AUTO_BACKUP_FILE_NAME || name === 'calc-daily-backup';
+    }) || null;
+  };
+
+  const restoreDailyBackupFromFolder = useCallback(async directoryUri => {
+    const backupUri = await findDailyBackup(directoryUri);
+    if (!backupUri) return false;
+    const backup = parseDataBackup(await FileSystem.StorageAccessFramework.readAsStringAsync(backupUri));
+    const restored = await calculationStore.restoreBackup(backup, user?.uid || null);
+    const beforeHistory = await localHistory.load();
+    const afterHistory = await localHistory.merge(backup.localHistory);
+    setHistoryEntries(afterHistory);
+    setSavedCalculations(await getSavedCalculations(user?.uid || null));
+    const historyAdded = afterHistory.length - beforeHistory.length;
+    if (restored.added || historyAdded) {
+      Alert.alert(t('Backup restored'), t('Backup merge summary', {
+        added: restored.added,
+        conflicts: restored.conflicts,
+        history: restored.historyAdded + historyAdded,
+      }));
+    }
+    return true;
+  }, [user?.uid, t]);
+
+  const restoreDailyBackupFromBrowserFolder = useCallback(async directoryHandle => {
+    let fileHandle;
+    try { fileHandle = await directoryHandle.getFileHandle(WEB_AUTO_BACKUP_FILE_NAME); }
+    catch (error) { if (error?.name === 'NotFoundError') return false; throw error; }
+    const file = await fileHandle.getFile();
+    if (!file.size) return false;
+    const backup = parseDataBackup(await file.text());
+    const restored = await calculationStore.restoreBackup(backup, user?.uid || null);
+    const beforeHistory = await localHistory.load();
+    const afterHistory = await localHistory.merge(backup.localHistory);
+    setHistoryEntries(afterHistory);
+    setSavedCalculations(await getSavedCalculations(user?.uid || null));
+    const historyAdded = afterHistory.length - beforeHistory.length;
+    if (restored.added || historyAdded) {
+      Alert.alert(t('Backup restored'), t('Backup merge summary', {
+        added: restored.added,
+        conflicts: restored.conflicts,
+        history: restored.historyAdded + historyAdded,
+      }));
+    }
+    return true;
+  }, [user?.uid, t]);
+
+  const chooseDailyBackupFolder = useCallback(async () => {
+    if (Platform.OS === 'web') {
+      if (typeof window.showDirectoryPicker !== 'function') {
+        throw new Error(t('Choose a backup folder in Chrome or Edge on a secure connection.'));
+      }
+      const directoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+      await setWebBackupDirectory(directoryHandle);
+      await AsyncStorage.removeItem(AUTO_BACKUP_DATE_KEY);
+      return directoryHandle;
+    }
+    if (Platform.OS !== 'android') return null;
+    if (autoBackupFolderPromise.current) return autoBackupFolderPromise.current;
+    autoBackupFolderPromise.current = (async () => {
+      const initialUri = FileSystem.StorageAccessFramework.getUriForDirectoryInRoot('Download');
+      const permission = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync(initialUri);
+      if (!permission.granted || !permission.directoryUri) return null;
+      await AsyncStorage.setItem(AUTO_BACKUP_FOLDER_KEY, permission.directoryUri);
+      await AsyncStorage.removeItem(AUTO_BACKUP_DATE_KEY);
+      return permission.directoryUri;
+    })();
+    try { return await autoBackupFolderPromise.current; }
+    finally { autoBackupFolderPromise.current = null; }
+  }, [restoreDailyBackupFromFolder, t]);
+
+  const removeDailyBackup = async () => {
+    if (Platform.OS === 'web') {
+      const directoryHandle = await getWebBackupDirectory();
+      if (directoryHandle) {
+        try { await directoryHandle.removeEntry(WEB_AUTO_BACKUP_FILE_NAME); }
+        catch (error) { if (error?.name !== 'NotFoundError') throw error; }
+      }
+      await AsyncStorage.removeItem(AUTO_BACKUP_DATE_KEY);
+      return;
+    }
+    if (Platform.OS !== 'android') return;
+    const directoryUri = await AsyncStorage.getItem(AUTO_BACKUP_FOLDER_KEY);
+    if (!directoryUri) return;
+    const backupUri = await findDailyBackup(directoryUri);
+    if (backupUri) await FileSystem.StorageAccessFramework.deleteAsync(backupUri, { idempotent: true });
+    await AsyncStorage.removeItem(AUTO_BACKUP_DATE_KEY);
+  };
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' && Platform.OS !== 'web') return undefined;
+    if (dailyBackupEnabled !== true) return undefined;
+    let mounted = true;
+    let restoredFolder = null;
+    const saveDailyBackupIfDue = async () => {
+      if (!mounted || AppState.currentState !== 'active' || autoBackupRunning.current) return;
+      const now = new Date();
+      autoBackupRunning.current = true;
+      try {
+        let directoryUri = Platform.OS === 'android'
+          ? await AsyncStorage.getItem(AUTO_BACKUP_FOLDER_KEY)
+          : await getWebBackupDirectory();
+        if (!directoryUri || !mounted) return;
+        const folderIdentity = Platform.OS === 'android' ? directoryUri : directoryUri.name;
+        if (restoredFolder !== folderIdentity) {
+          if (Platform.OS === 'android') await restoreDailyBackupFromFolder(directoryUri);
+          else await restoreDailyBackupFromBrowserFolder(directoryUri);
+          restoredFolder = folderIdentity;
+        }
+        const dueSlot = [9, 12, 15, 18].filter(hour => now.getHours() >= hour).at(-1);
+        if (dueSlot === undefined) return;
+        const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const slotKey = `${dateKey}-${String(dueSlot).padStart(2, '0')}`;
+        if (await AsyncStorage.getItem(AUTO_BACKUP_DATE_KEY) === slotKey) return;
+        const content = JSON.stringify(await calculationStore.createBackup(HISTORY_KEY));
+        if (Platform.OS === 'web') {
+          if (await directoryUri.queryPermission({ mode: 'readwrite' }) !== 'granted') return;
+          const fileHandle = await directoryUri.getFileHandle(WEB_AUTO_BACKUP_FILE_NAME, { create: true });
+          const writable = await fileHandle.createWritable();
+          await writable.write(content);
+          await writable.close();
+        } else {
+          let backupUri = await findDailyBackup(directoryUri);
+          if (backupUri) {
+            await FileSystem.StorageAccessFramework.writeAsStringAsync(backupUri, content);
+          } else {
+            backupUri = await FileSystem.StorageAccessFramework.createFileAsync(directoryUri, AUTO_BACKUP_FILE_NAME, 'application/json');
+            await FileSystem.StorageAccessFramework.writeAsStringAsync(backupUri, content);
+          }
+        }
+        await AsyncStorage.setItem(AUTO_BACKUP_DATE_KEY, slotKey);
+      } catch (error) {
+        console.warn('Daily shared backup could not be saved.', error);
+      } finally {
+        autoBackupRunning.current = false;
+      }
+    };
+    let timer = null;
+    const scheduleNextSlot = () => {
+      if (!mounted || AppState.currentState !== 'active') return;
+      if (timer !== null) clearTimeout(timer);
+      const now = new Date();
+      const next = new Date(now);
+      const nextHour = [9, 12, 15, 18].find(hour => hour > now.getHours());
+      if (nextHour === undefined) {
+        next.setDate(next.getDate() + 1);
+        next.setHours(9, 0, 0, 0);
+      } else {
+        next.setHours(nextHour, 0, 0, 0);
+      }
+      timer = setTimeout(async () => {
+        await saveDailyBackupIfDue();
+        scheduleNextSlot();
+      }, Math.max(1000, next.getTime() - now.getTime()));
+    };
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        void saveDailyBackupIfDue().finally(scheduleNextSlot);
+      } else if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    });
+    // Make one catch-up backup on opening, then sleep until the next local backup slot.
+    void saveDailyBackupIfDue().finally(scheduleNextSlot);
+    return () => {
+      mounted = false;
+      if (timer !== null) clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [dailyBackupEnabled, chooseDailyBackupFolder, restoreDailyBackupFromFolder, restoreDailyBackupFromBrowserFolder]);
+
+  const configureDailyBackupFolder = async () => {
+    try {
+      const directoryUri = await chooseDailyBackupFolder();
+      if (!directoryUri) return;
+      if (Platform.OS === 'android') await restoreDailyBackupFromFolder(directoryUri);
+      else await restoreDailyBackupFromBrowserFolder(directoryUri);
+      Alert.alert(t('Daily backup folder ready'), t('Daily backup folder selected. The backup will update at 09:00, 12:00, 15:00 and 18:00.'));
+    } catch (error) {
+      if (error?.name !== 'AbortError') Alert.alert(t('Error'), error?.message || t('Please try again.'));
+    }
+  };
 
   const expressionTokens = expression.trim() ? expression.trim().split(/\s+/) : [];
   const lastExpressionToken = expressionTokens[expressionTokens.length - 1];
@@ -128,6 +341,7 @@ function AppContent() {
             onPress: () => {
               void (async () => {
                 try {
+                  await removeDailyBackup();
                   await calculationStore.clearAllLocal(user?.uid || null);
                   await localHistory.clear();
                   setSavedCalculations([]);
@@ -494,6 +708,9 @@ function AppContent() {
           onOpenTable={showCalculatorTable}
           onExportCsv={exportCsvForRange}
           onBackupData={exportDataBackup}
+          onConfigureDailyBackupFolder={configureDailyBackupFolder}
+          dailyBackupEnabled={dailyBackupEnabled === true}
+          onToggleDailyBackup={toggleDailyBackup}
           onImportCsv={importCsvFile}
           onClearAll={requestClearAllLocalData}
           onOpenCalendar={undefined}

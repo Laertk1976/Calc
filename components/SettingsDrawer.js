@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Modal, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Animated, Easing, Image, Modal, Platform, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -12,21 +12,31 @@ import LegalLinks from './LegalLinks';
 import DateRangeCalendar from './DateRangeCalendar';
 import { raisedButton, pressedButton } from '../buttonAppearance';
 
+const tutorialSlides = [
+  { image: require('../assets/tutorial-calculation-history.jpg'), caption: 'Back up and restore your calculations' },
+  { image: require('../assets/tutorial-debts-wide.jpg'), caption: 'Switch between lists and use calculator actions' },
+  { image: require('../assets/tutorial-invoices.jpg'), caption: 'Review invoices and filter by date' },
+  { image: require('../assets/tutorial-calculation-table.jpg'), caption: 'Share calculations as PDF or CSV' },
+  { image: require('../assets/tutorial-custom-language.png'), caption: 'Create a custom language', detail: 'Choose Custom under Settings → Language, then tap a button label and enter your own text.' },
+];
+
 function todayKey() {
   const today = new Date();
   return `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
 }
 
-export default function SettingsDrawer({ user, onOpenAuth, onExportCsv, onBackupData, onImportCsv, onOpenCalendar, onClearAll, syncStatus, onRetrySync, compact = false }) {
+export default function SettingsDrawer({ user, onOpenAuth, onExportCsv, onBackupData, onConfigureDailyBackupFolder, dailyBackupEnabled, onToggleDailyBackup, onImportCsv, onOpenCalendar, onClearAll, syncStatus, onRetrySync, compact = false }) {
   const { t, i18n } = useTranslation();
   const { soundEnabled, toggleSound } = useTapSound();
   const { hasPro, inTrial, trialDaysLeft, setPaywall, requirePro } = usePro();
   const custom = useCustomLabels();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const drawerWidth = Math.min(360, width - 24);
   const [open, setOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [fromDate, setFromDate] = useState(todayKey);
   const [toDate, setToDate] = useState(todayKey);
   const [exporting, setExporting] = useState(false);
@@ -36,16 +46,14 @@ export default function SettingsDrawer({ user, onOpenAuth, onExportCsv, onBackup
   const [languageHeight, setLanguageHeight] = useState(0);
   const menuScroll = useRef(null);
   const menuViewportHeight = useRef(0);
-  const menuScrollOffset = useRef(0);
-  const languageRow = useRef({ y: 0, height: 0 });
+  const languageRow = useRef(null);
   const revealLanguages = () => {
-    if (!menuViewportHeight.current || !languageHeight) return;
-    const { y, height } = languageRow.current;
-    // Show the last option with breathing room, keeping the Language heading
-    // visible too. On very small screens, start at the heading and allow scrolling.
-    const offset = Math.min(y, Math.max(menuScrollOffset.current,
-      y + height + languageHeight + 12 - menuViewportHeight.current));
-    menuScroll.current?.scrollTo({ y: Math.max(0, offset), animated: true });
+    if (!menuViewportHeight.current || !languageHeight || !languageRow.current || !menuScroll.current) return;
+    languageRow.current.measureLayout(menuScroll.current, (_x, y, _width, height) => {
+      const bottom = y + height + languageHeight + 12;
+      const offset = Math.max(0, bottom - menuViewportHeight.current);
+      menuScroll.current?.scrollTo({ y: offset, animated: true });
+    }, () => {});
   };
   const languageProgress = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -65,7 +73,7 @@ export default function SettingsDrawer({ user, onOpenAuth, onExportCsv, onBackup
   const close = action => {
     if (closing.current) return;
     closing.current = true;
-    animate(0, () => { setOpen(false); setLanguageOpen(false); closing.current = false; action?.(); });
+    animate(0, () => { setOpen(false); setLanguageOpen(false); setSettingsOpen(false); closing.current = false; action?.(); });
   };
   const exportCsv = async () => {
     if (!onExportCsv || exporting) return;
@@ -112,8 +120,7 @@ export default function SettingsDrawer({ user, onOpenAuth, onExportCsv, onBackup
             <Pressable accessibilityRole="button" accessibilityLabel={t('Close menu')} onPress={() => close()} style={s.trigger}><Ionicons name="close" size={26} color="#f8fafc" /></Pressable>
           </View>
           <ScrollView ref={menuScroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }}
-            onLayout={({ nativeEvent }) => { menuViewportHeight.current = nativeEvent.layout.height; }}
-            onScroll={({ nativeEvent }) => { menuScrollOffset.current = nativeEvent.contentOffset.y; }} scrollEventThrottle={16}>
+            onLayout={({ nativeEvent }) => { menuViewportHeight.current = nativeEvent.layout.height; }}>
             {/* Account access is kept for payment verification and future reuse. */}
             {/* {row('person-circle-outline', t(user ? 'Account' : 'Sign in'), () => close(onOpenAuth), user?.email)} */}
             <View style={s.menuButtonRow}>
@@ -127,51 +134,93 @@ export default function SettingsDrawer({ user, onOpenAuth, onExportCsv, onBackup
               </View>
             </View>
             {calendarOpen && <View style={s.calendarPanel}><DateRangeCalendar fromDate={fromDate} toDate={toDate} onChange={(from, to) => { setFromDate(from); setToDate(to); }} onApply={() => setCalendarOpen(false)} /></View>}
-            {row('sparkles-outline', t(hasPro ? 'Pro is active' : 'Unlock Pro'), () => close(() => setPaywall(true)), inTrial ? t('Trial active: {{days}} days remaining.', { days: trialDaysLeft }) : undefined)}
-            <View style={s.row}>
-              <Ionicons name="volume-medium-outline" size={22} color="#a8caff" />
-              <Text style={[s.text, s.label]}>{t('Sound')}</Text>
-              <Switch accessibilityLabel={t('Sound')} value={soundEnabled} onValueChange={toggleSound} trackColor={{ false: '#475569', true: '#15803d' }} thumbColor={soundEnabled ? '#86efac' : '#cbd5e1'} />
-            </View>
-            {/* Server synchronization controls are retained for future reuse. */}
-            {/* <View style={s.section}>
-              <Text style={s.text}>{t('Synchronization')}</Text>
-              <SyncStatus syncStatus={syncStatus} onRetrySync={onRetrySync} showStatus />
-            </View> */}
-            <Pressable testID="language-menu" accessibilityRole="button" accessibilityLabel={t('Language')} accessibilityState={{ expanded: languageOpen }} onPress={() => setLanguageOpen(value => !value)}
-              onLayout={({ nativeEvent }) => { languageRow.current = nativeEvent.layout; }} style={s.row}>
-              <Ionicons name="language-outline" size={22} color="#a8caff" />
-              <View style={s.label}><Text style={s.text}>{t('Language')}</Text><Text style={s.detail}>{custom.active ? 'Custom' : selected.name}</Text></View>
-              <Ionicons name={languageOpen ? 'chevron-up' : 'menu'} size={24} color="#e2e8f0" />
+            <Pressable testID="open-tutorial" accessibilityRole="button" accessibilityLabel={t('Tutorial')} onPress={() => close(() => setTutorialOpen(true))} style={s.row}>
+              <Ionicons name="help-circle-outline" size={22} color="#a8caff" />
+              <Text style={[s.text, s.label]}>{t('Tutorial')}</Text>
+              <Ionicons name="chevron-forward" size={20} color="#64748b" />
             </Pressable>
-            <Animated.View testID="drawer-languages" pointerEvents={languageOpen ? 'auto' : 'none'}
-              onLayout={({ nativeEvent }) => {
-                if (languageOpen && nativeEvent.layout.height >= languageHeight - 1) revealLanguages();
-              }}
-              accessibilityElementsHidden={!languageOpen} importantForAccessibility={languageOpen ? 'auto' : 'no-hide-descendants'}
-              style={{ height: Animated.multiply(languageProgress, languageHeight), overflow: 'hidden' }}>
-            <View onLayout={({ nativeEvent }) => setLanguageHeight(nativeEvent.layout.height)} style={s.languages}>
-              {languages.map(language => <Pressable key={language.code} accessibilityRole="radio" accessibilityState={{ checked: !custom.active && selected.code === language.code }} onPress={() => { custom.chooseStandard(); selectLanguage(language.code); setLanguageOpen(false); }} style={s.language}>
-                <Text style={[s.text, s.label]}>{language.name}</Text>
-                {!custom.active && selected.code === language.code && <Ionicons name="checkmark" size={20} color="#86efac" />}
-              </Pressable>)}
-              <Pressable accessibilityRole="radio" accessibilityState={{ checked: custom.active }} onPress={() => { custom.chooseCustom(); setLanguageOpen(false); }} style={s.language}><Text style={[s.text, s.label]}>Custom</Text>{custom.active && <Ionicons name="checkmark" size={20} color="#86efac" />}</Pressable>
-            </View>
-            </Animated.View>
-            <LegalLinks />
-            <View style={s.dataSection}>
-              <Text style={s.dataSectionTitle}>{t('Data')}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('Clear all calculations')} onPress={() => close(onClearAll)} style={s.dangerRow}>
-                <Ionicons name="trash-outline" size={14} color="#fca5a5" />
-                <View style={s.label}>
-                  <Text style={s.dangerText}>{t('Clear all calculations')}</Text>
-                  <Text style={s.dangerDetail}>{t('Remove saved records and recent results from this phone.')}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={12} color="#64748b" />
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Settings')} accessibilityState={{ expanded: settingsOpen }} onPress={() => { setSettingsOpen(value => !value); if (settingsOpen) setLanguageOpen(false); }} style={s.row}>
+              <Ionicons name="settings-outline" size={22} color="#a8caff" />
+              <Text style={[s.text, s.label]}>{t('Settings')}</Text>
+              <Ionicons name={settingsOpen ? 'chevron-up' : 'chevron-down'} size={22} color="#e2e8f0" />
+            </Pressable>
+            {settingsOpen && <View style={s.settingsPanel}>
+              {row('sparkles-outline', t(hasPro ? 'Pro is active' : 'Unlock Pro'), () => close(() => setPaywall(true)), inTrial ? t('Trial active: {{days}} days remaining.', { days: trialDaysLeft }) : undefined)}
+              <View style={s.row}>
+                <Ionicons name="volume-medium-outline" size={22} color="#a8caff" />
+                <Text style={[s.text, s.label]}>{t('Sound')}</Text>
+                <Switch accessibilityLabel={t('Sound')} value={soundEnabled} onValueChange={toggleSound} trackColor={{ false: '#475569', true: '#15803d' }} thumbColor={soundEnabled ? '#86efac' : '#cbd5e1'} />
+              </View>
+              <Pressable testID="language-menu" accessibilityRole="button" accessibilityLabel={t('Language')} accessibilityState={{ expanded: languageOpen }} onPress={() => setLanguageOpen(value => !value)}
+                ref={languageRow} style={s.row}>
+                <Ionicons name="language-outline" size={22} color="#a8caff" />
+                <View style={s.label}><Text style={s.text}>{t('Language')}</Text><Text style={s.detail}>{custom.active ? 'Custom' : selected.name}</Text></View>
+                <Ionicons name={languageOpen ? 'chevron-up' : 'menu'} size={24} color="#e2e8f0" />
               </Pressable>
-            </View>
+              <Animated.View testID="drawer-languages" pointerEvents={languageOpen ? 'auto' : 'none'}
+                onLayout={({ nativeEvent }) => {
+                  if (languageOpen && nativeEvent.layout.height >= languageHeight - 1) revealLanguages();
+                }}
+                accessibilityElementsHidden={!languageOpen} importantForAccessibility={languageOpen ? 'auto' : 'no-hide-descendants'}
+                style={{ height: Animated.multiply(languageProgress, languageHeight), overflow: 'hidden' }}>
+                <View onLayout={({ nativeEvent }) => setLanguageHeight(nativeEvent.layout.height)} style={s.languages}>
+                  {languages.map(language => <Pressable key={language.code} accessibilityRole="radio" accessibilityState={{ checked: !custom.active && selected.code === language.code }} onPress={() => { custom.chooseStandard(); selectLanguage(language.code); setLanguageOpen(false); }} style={s.language}>
+                    <Text style={[s.text, s.label]}>{language.name}</Text>
+                    {!custom.active && selected.code === language.code && <Ionicons name="checkmark" size={20} color="#86efac" />}
+                  </Pressable>)}
+                  <Pressable accessibilityRole="radio" accessibilityState={{ checked: custom.active }} onPress={() => { custom.chooseCustom(); setLanguageOpen(false); }} style={s.language}><Text style={[s.text, s.label]}>Custom</Text>{custom.active && <Ionicons name="checkmark" size={20} color="#86efac" />}</Pressable>
+                </View>
+              </Animated.View>
+              <LegalLinks />
+              <View style={s.backupSection}>
+                {row('folder-outline', t('Choose daily backup folder'), () => {
+                  if (Platform.OS === 'web') {
+                    void onConfigureDailyBackupFolder?.();
+                    close();
+                  } else {
+                    close(onConfigureDailyBackupFolder);
+                  }
+                }, t('Daily backup runs at 09:00, 12:00, 15:00 and 18:00 and can be restored after reinstall.'))}
+                <View style={s.row}>
+                  <Ionicons name="cloud-download-outline" size={22} color="#a8caff" />
+                  <View style={s.label}>
+                    <Text style={s.text}>{t('Automatic backup')}</Text>
+                    <Text style={s.detail}>{t('Turn scheduled backups on or off.')}</Text>
+                  </View>
+                  <Switch accessibilityLabel={t('Automatic backup')} value={dailyBackupEnabled} onValueChange={onToggleDailyBackup} trackColor={{ false: '#475569', true: '#15803d' }} thumbColor={dailyBackupEnabled ? '#86efac' : '#cbd5e1'} />
+                </View>
+              </View>
+              <View style={s.dataSection}>
+                <Text style={s.dataSectionTitle}>{t('Data')}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('Clear all calculations')} onPress={() => close(onClearAll)} style={s.dangerRow}>
+                  <Ionicons name="trash-outline" size={14} color="#fca5a5" />
+                  <View style={s.label}>
+                    <Text style={s.dangerText}>{t('Clear all calculations')}</Text>
+                    <Text style={s.dangerDetail}>{t('Remove saved records and recent results from this phone.')}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={12} color="#64748b" />
+                </Pressable>
+              </View>
+            </View>}
           </ScrollView>
         </Animated.View>
+      </View>
+    </Modal>
+    <Modal transparent visible={tutorialOpen} animationType="fade" onRequestClose={() => setTutorialOpen(false)}>
+      <View style={s.tutorialOverlay}>
+        <View accessibilityViewIsModal style={[s.tutorialCard, { maxHeight: Math.max(200, height - insets.top - insets.bottom - 32) }]}>
+          <View style={s.header}>
+            <Text accessibilityRole="header" style={s.title}>{t('Tutorial')}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={() => setTutorialOpen(false)} style={s.trigger}><Ionicons name="close" size={26} color="#f8fafc" /></Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ paddingBottom: 8 }}>
+            {tutorialSlides.map(({ image, caption, detail }, index) => <View key={caption} style={s.tutorialSlide}>
+              <Text style={s.tutorialCaption}>{t(caption)}</Text>
+              {detail ? <Text style={s.tutorialDetail}>{t(detail)}</Text> : null}
+              <Image source={image} resizeMode="contain" style={[s.tutorialImage, index === 1 && s.tutorialWideImage]} />
+            </View>)}
+          </ScrollView>
+        </View>
       </View>
     </Modal>
   </>;
@@ -180,6 +229,13 @@ export default function SettingsDrawer({ user, onOpenAuth, onExportCsv, onBackup
 const s = StyleSheet.create({
   trigger: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   overlay: { flex: 1 },
+  tutorialOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.65)', padding: 16 },
+  tutorialCard: { width: '100%', maxWidth: 440, backgroundColor: '#111827', borderRadius: 16, borderWidth: 1, borderColor: '#334155', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 8 },
+  tutorialSlide: { paddingVertical: 12, borderBottomWidth: 1, borderColor: '#263449', gap: 8 },
+  tutorialCaption: { color: '#f8fafc', fontSize: 16, fontWeight: '600' },
+  tutorialDetail: { color: '#cbd5e1', fontSize: 14, lineHeight: 20 },
+  tutorialImage: { width: '100%', height: 310, borderRadius: 10, backgroundColor: '#0b1220' },
+  tutorialWideImage: { height: 190 },
   drawer: { position: 'absolute', right: 0, top: 0, bottom: 0, backgroundColor: '#111827', borderLeftWidth: 1, borderColor: '#334155', paddingHorizontal: 18 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 12 },
   title: { color: '#f8fafc', fontSize: 24, fontWeight: '700' },
@@ -195,6 +251,8 @@ const s = StyleSheet.create({
   text: { color: '#f8fafc', fontSize: 16 },
   detail: { color: '#94a3b8', fontSize: 13, marginTop: 4 },
   section: { paddingTop: 20, paddingBottom: 8, borderBottomWidth: 1, borderColor: '#263449', gap: 8 },
+  settingsPanel: { marginLeft: 10, paddingLeft: 10, borderLeftWidth: 1, borderColor: '#334155' },
+  backupSection: { borderTopWidth: 1, borderColor: '#475569', marginTop: 8, paddingTop: 4 },
   dataSection: { marginTop: 8, paddingTop: 8, paddingBottom: 4, borderTopWidth: 1, borderColor: '#263449', gap: 3 },
   dataSectionTitle: { color: '#94a3b8', fontSize: 10, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
   dangerRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, minHeight: 36 },

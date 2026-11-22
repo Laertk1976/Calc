@@ -12,6 +12,7 @@ import pro from './locales/pro.json';
 import privacy from './locales/privacy.json';
 import menu from './locales/menu.json';
 import localHistory from './locales/localHistory.json';
+import backupSettings from './locales/backupSettings.json';
 
 export const languages = [
   { code: 'hy', name: 'Հայերեն' },
@@ -25,7 +26,7 @@ const storageKey = 'calculator.language';
 let selectionChanged = false;
 let pendingSave = Promise.resolve();
 i18n.use(initReactI18next).init({
-  resources: Object.fromEntries(Object.entries({ en, hy, ru, ja, hi, ko }).map(([code, messages]) => [code, { translation: { ...messages, ...account[code], ...pro[code], ...privacy[code], ...menu[code], ...localHistory[code] } }])),
+  resources: Object.fromEntries(Object.entries({ en, hy, ru, ja, hi, ko }).map(([code, messages]) => [code, { translation: { ...messages, ...account[code], ...pro[code], ...privacy[code], ...menu[code], ...localHistory[code], ...backupSettings[code] } }])),
   lng: 'en', fallbackLng: 'en', supportedLngs: languages.map(({ code }) => code),
   keySeparator: false, nsSeparator: false,
   interpolation: { escapeValue: false },

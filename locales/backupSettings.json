@@ -1,0 +1,74 @@
+{
+  "en": {
+    "Choose daily backup folder": "Choose daily backup folder",
+    "Daily backup runs at 09:00, 12:00, 15:00 and 18:00 and can be restored after reinstall.": "Daily backup runs at 09:00, 12:00, 15:00 and 18:00 and can be restored after reinstall.",
+    "Automatic backup": "Automatic backup",
+    "Turn scheduled backups on or off.": "Turn scheduled backups on or off.",
+    "Data": "Data",
+    "Clear all calculations": "Clear all calculations",
+    "Remove saved records and recent results from this phone.": "Remove saved records and recent results from this phone.",
+    "Daily backup folder ready": "Daily backup folder ready",
+    "Daily backup folder selected. The backup will update at 09:00, 12:00, 15:00 and 18:00.": "Daily backup folder selected. The backup will update at 09:00, 12:00, 15:00 and 18:00.",
+    "Choose a backup folder in Chrome or Edge on a secure connection.": "Choose a backup folder in Chrome or Edge on a secure connection."
+  },
+  "hy": {
+    "Choose daily backup folder": "Ընտրել ամենօրյա պահուստավորման թղթապանակը",
+    "Daily backup runs at 09:00, 12:00, 15:00 and 18:00 and can be restored after reinstall.": "Պահուստավորումը կատարվում է 09:00, 12:00, 15:00 և 18:00-ին։ Այն հնարավոր է վերականգնել հավելվածը վերատեղադրելուց հետո։",
+    "Automatic backup": "Ավտոմատ պահուստավորում",
+    "Turn scheduled backups on or off.": "Միացնել կամ անջատել ժամանակացույցով պահուստավորումը։",
+    "Data": "Տվյալներ",
+    "Clear all calculations": "Ջնջել բոլոր հաշվարկները",
+    "Remove saved records and recent results from this phone.": "Հեռացնել այս հեռախոսում պահված գրառումներն ու վերջին արդյունքները։",
+    "Daily backup folder ready": "Պահուստավորման թղթապանակը պատրաստ է",
+    "Daily backup folder selected. The backup will update at 09:00, 12:00, 15:00 and 18:00.": "Պահուստավորման թղթապանակն ընտրված է։ Պահուստավորումը կթարմացվի 09:00, 12:00, 15:00 և 18:00-ին։",
+    "Choose a backup folder in Chrome or Edge on a secure connection.": "Ընտրեք պահուստավորման թղթապանակ Chrome-ում կամ Edge-ում՝ անվտանգ կապով։"
+  },
+  "ru": {
+    "Choose daily backup folder": "Выбрать папку для ежедневной резервной копии",
+    "Daily backup runs at 09:00, 12:00, 15:00 and 18:00 and can be restored after reinstall.": "Резервная копия создаётся в 09:00, 12:00, 15:00 и 18:00. Её можно восстановить после переустановки приложения.",
+    "Automatic backup": "Автоматическое резервное копирование",
+    "Turn scheduled backups on or off.": "Включить или отключить резервное копирование по расписанию.",
+    "Data": "Данные",
+    "Clear all calculations": "Удалить все расчёты",
+    "Remove saved records and recent results from this phone.": "Удалить сохранённые записи и последние результаты с этого телефона.",
+    "Daily backup folder ready": "Папка для резервных копий готова",
+    "Daily backup folder selected. The backup will update at 09:00, 12:00, 15:00 and 18:00.": "Папка выбрана. Резервная копия будет обновляться в 09:00, 12:00, 15:00 и 18:00.",
+    "Choose a backup folder in Chrome or Edge on a secure connection.": "Выберите папку в Chrome или Edge при безопасном подключении."
+  },
+  "ja": {
+    "Choose daily backup folder": "毎日のバックアップフォルダーを選択",
+    "Daily backup runs at 09:00, 12:00, 15:00 and 18:00 and can be restored after reinstall.": "バックアップは毎日09:00、12:00、15:00、18:00に行われます。アプリの再インストール後に復元できます。",
+    "Automatic backup": "自動バックアップ",
+    "Turn scheduled backups on or off.": "定期バックアップのオン／オフを切り替えます。",
+    "Data": "データ",
+    "Clear all calculations": "すべての計算を削除",
+    "Remove saved records and recent results from this phone.": "この端末の保存済み記録と最近の結果を削除します。",
+    "Daily backup folder ready": "バックアップフォルダーを設定しました",
+    "Daily backup folder selected. The backup will update at 09:00, 12:00, 15:00 and 18:00.": "フォルダーを選択しました。バックアップは09:00、12:00、15:00、18:00に更新されます。",
+    "Choose a backup folder in Chrome or Edge on a secure connection.": "安全な接続でChromeまたはEdgeを使用してバックアップフォルダーを選択してください。"
+  },
+  "hi": {
+    "Choose daily backup folder": "दैनिक बैकअप फ़ोल्डर चुनें",
+    "Daily backup runs at 09:00, 12:00, 15:00 and 18:00 and can be restored after reinstall.": "बैकअप रोज़ 09:00, 12:00, 15:00 और 18:00 बजे होगा। ऐप फिर से इंस्टॉल करने के बाद इसे बहाल किया जा सकता है।",
+    "Automatic backup": "स्वचालित बैकअप",
+    "Turn scheduled backups on or off.": "निर्धारित बैकअप चालू या बंद करें।",
+    "Data": "डेटा",
+    "Clear all calculations": "सभी गणनाएँ हटाएँ",
+    "Remove saved records and recent results from this phone.": "इस फ़ोन से सहेजे गए रिकॉर्ड और हाल के परिणाम हटाएँ।",
+    "Daily backup folder ready": "दैनिक बैकअप फ़ोल्डर तैयार है",
+    "Daily backup folder selected. The backup will update at 09:00, 12:00, 15:00 and 18:00.": "बैकअप फ़ोल्डर चुना गया। बैकअप 09:00, 12:00, 15:00 और 18:00 बजे अपडेट होगा।",
+    "Choose a backup folder in Chrome or Edge on a secure connection.": "सुरक्षित कनेक्शन पर Chrome या Edge में बैकअप फ़ोल्डर चुनें।"
+  },
+  "ko": {
+    "Choose daily backup folder": "매일 백업 폴더 선택",
+    "Daily backup runs at 09:00, 12:00, 15:00 and 18:00 and can be restored after reinstall.": "백업은 매일 09:00, 12:00, 15:00, 18:00에 실행됩니다. 앱을 다시 설치한 후 복원할 수 있습니다.",
+    "Automatic backup": "자동 백업",
+    "Turn scheduled backups on or off.": "예약 백업을 켜거나 끕니다.",
+    "Data": "데이터",
+    "Clear all calculations": "모든 계산 삭제",
+    "Remove saved records and recent results from this phone.": "이 휴대전화에서 저장된 기록과 최근 결과를 삭제합니다.",
+    "Daily backup folder ready": "일일 백업 폴더가 준비되었습니다",
+    "Daily backup folder selected. The backup will update at 09:00, 12:00, 15:00 and 18:00.": "백업 폴더를 선택했습니다. 백업은 09:00, 12:00, 15:00, 18:00에 업데이트됩니다.",
+    "Choose a backup folder in Chrome or Edge on a secure connection.": "보안 연결에서 Chrome 또는 Edge로 백업 폴더를 선택하세요."
+  }
+}

@@ -7,7 +7,6 @@ import { Keyboard, Modal, ScrollView, StyleSheet, Text, TextInput, View, useWind
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import KeyboardModalFrame from './KeyboardModalFrame';
-import SyncStatus from './SyncStatus';
 import { debtNames, debtRows, groupDebtRows, monthDistance, selectedDebtRows } from '../debtList';
 import { latestUndoableChange, normalizeCalculation } from '../calculationHistory';
 import { pretty } from '../calculatorUtils';
@@ -146,7 +145,8 @@ export default function DebtListModal({ calculations, onClose, onUpdate, syncSta
       <View style={[s.panel, landscape && { padding: 8, gap: 4 }, selectedRow && { height: '95%' }, inline && { flex: 1, minHeight: 0, maxHeight: '100%', maxWidth: '100%', borderRadius: 0, backgroundColor: '#1e293b' }, inline && landscape && { position: 'relative' }]}>
         <View style={s.header}>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={[s.heading, s.headerTitle, landscape && { fontSize: 13 }]}>{t(invoice ? 'Invoices' : 'Debts')}</Text>
-          {landscape && !draft && !selectedRow && <SyncStatus compact iconOnly syncStatus={syncStatus} onRetrySync={onRetrySync} />}
+          {/* Sync controls are hidden in this local-only build; keep SyncStatus for a future app version. */}
+          {/* {landscape && !draft && !selectedRow && <SyncStatus compact iconOnly syncStatus={syncStatus} onRetrySync={onRetrySync} />} */}
           {landscape && !draft && !selectedRow && <View style={[s.controls, s.landscapeHeaderControls]}>
             <Pressable
               accessibilityRole="button"
@@ -187,9 +187,10 @@ export default function DebtListModal({ calculations, onClose, onUpdate, syncSta
           </Pressable>}
           </View>}
         </View>
-        {!draft && !selectedRow && !landscape && <View style={[s.controls, { justifyContent: 'space-between' }]}>
+        {/* Local-only build: hide the portrait list sync control until sync returns. */}
+        {/* {!draft && !selectedRow && !landscape && <View style={[s.controls, { justifyContent: 'space-between' }]}>
           <SyncStatus compact syncStatus={syncStatus} onRetrySync={onRetrySync} />
-        </View>}
+        </View>} */}
         {!draft && !!selectedRow && <View style={[s.controls, { justifyContent: 'flex-end' }]}>
           <Pressable
             accessibilityRole="button"

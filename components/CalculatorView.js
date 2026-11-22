@@ -51,6 +51,9 @@ export default function CalculatorView({
   onOpenTable,
   onExportCsv,
   onBackupData,
+  onConfigureDailyBackupFolder,
+  dailyBackupEnabled,
+  onToggleDailyBackup,
   onImportCsv,
   onClearAll,
   onOpenCalendar,
@@ -169,7 +172,7 @@ export default function CalculatorView({
               <TextInput
                 ref={expressionInput}
                 accessibilityLabel={t("Edit calculation")}
-                style={[styles.expression, { width: '100%', textAlign: 'right', padding: 0, borderWidth: 0, includeFontPadding: false, fontSize: 180, lineHeight: 190 }, compact && { fontSize: 80, lineHeight: 88, marginBottom: 2 }, Platform.OS === 'web' && { outlineStyle: 'none' }]}
+                style={[styles.expression, { width: '100%', textAlign: 'right', padding: 0, borderWidth: 0, includeFontPadding: false, lineHeight: compact ? 26 : 32 }, compact && { marginBottom: 2 }, Platform.OS === 'web' && { outlineStyle: 'none' }]}
                 value={draft}
                 onChangeText={setDraft}
                 onBlur={finishEditing}
@@ -222,12 +225,11 @@ export default function CalculatorView({
                   const isFunction = ['AC', 'C', '±', '%'].includes(key);
                   const keyPressScale = getKeyPressScale(key);
                   const animateKeyPress = (pressed) => {
-                    if (pressed) playKeyFeedback();
                     keyPressScale.stopAnimation();
-                    Animated.spring(keyPressScale, {
-                      toValue: pressed ? 0.96 : 1,
-                      speed: 30,
-                      bounciness: 2,
+                    Animated.timing(keyPressScale, {
+                      toValue: pressed ? 0.97 : 1,
+                      duration: pressed ? 45 : 80,
+                      easing: Easing.out(Easing.quad),
                       useNativeDriver: true,
                     }).start();
                   };
@@ -258,7 +260,7 @@ export default function CalculatorView({
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" scrollEnabled={!drawerVisible} onLayout={measure('viewport')} contentContainerStyle={[styles.calculator, { flex: undefined, flexGrow: 1, justifyContent: 'flex-start', paddingBottom: drawerVisible ? 0 : 20 }]}>
         <View onLayout={measure('header')} style={{ paddingVertical: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-            <SettingsDrawer user={user} onOpenAuth={onOpenAuth} onExportCsv={onExportCsv} onBackupData={onBackupData} onImportCsv={onImportCsv} onOpenCalendar={onOpenCalendar} onClearAll={onClearAll} syncStatus={syncStatus} onRetrySync={onRetrySync} />
+            <SettingsDrawer user={user} onOpenAuth={onOpenAuth} onExportCsv={onExportCsv} onBackupData={onBackupData} onConfigureDailyBackupFolder={onConfigureDailyBackupFolder} dailyBackupEnabled={dailyBackupEnabled} onToggleDailyBackup={onToggleDailyBackup} onImportCsv={onImportCsv} onOpenCalendar={onOpenCalendar} onClearAll={onClearAll} syncStatus={syncStatus} onRetrySync={onRetrySync} />
           </View>
           <Pressable onPress={onOpenTable} style={({ pressed }) => [styles.titleButton, { alignSelf: 'flex-start', marginTop: 4, marginBottom: 0 }, pressed && styles.pressed]} hitSlop={6} accessibilityRole="button">
             <Text style={styles.title}>CALC</Text>

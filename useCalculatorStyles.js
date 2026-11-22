@@ -6,7 +6,7 @@ export default function useCalculatorStyles(maxKeypadHeight) {
   const { width, height } = useWindowDimensions();
   return useMemo(() => {
     const compact = width < 380;
-    const padding = width < 600 ? 12 : 20;
+    const padding = width < 600 ? 6 : 20;
     const gap = compact ? 8 : 12;
     const contentWidth = Math.min(width, 720) - padding * 2;
     const keyWidth = (contentWidth - gap * 4) / 5;

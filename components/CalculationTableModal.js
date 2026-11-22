@@ -485,6 +485,8 @@ export default function CalculationTableModal({
     }),
     ...Object.fromEntries(columnNames.map(name => [name, [baseStyles[name], { width: columnWidth(name) * columnScale }]])),
   };
+  const tableHorizontalInset = inline ? (compactLandscape ? 4 : 16) : StyleSheet.flatten(baseStyles.tablePanel).padding || 20;
+  const tableEdgeToEdge = { marginHorizontal: -tableHorizontalInset };
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [actionsVisible, setActionsVisible] = useState(false);
   useEffect(() => { setActionsVisible(false); }, [visible, keyboardVisible]);
@@ -949,7 +951,7 @@ export default function CalculationTableModal({
             horizontal
             scrollEnabled={false}
             showsHorizontalScrollIndicator={false}
-            style={styles.tableHeaderScroll}
+            style={[styles.tableHeaderScroll, tableEdgeToEdge]}
           >
             <View style={styles.tableHeaderRow}>
                   <View style={[styles.tableHeaderCell, styles.rowNumberColumn]}>
@@ -982,7 +984,7 @@ export default function CalculationTableModal({
             </View>
           </ScrollView>
           <View
-            style={[styles.tableVerticalScroll, compactLandscape && { marginBottom: 0 }]}
+            style={[styles.tableVerticalScroll, tableEdgeToEdge, compactLandscape && { marginBottom: 0 }]}
             onLayout={inline ? event => {
               const { width: nextWidth, height: nextHeight } = event.nativeEvent.layout;
               setTableViewportWidth(current => current === nextWidth ? current : nextWidth);

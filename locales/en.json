@@ -123,6 +123,13 @@
   "Export filtered cards for import": "Export filtered cards for import",
   "Export filtered lines": "Export filtered lines (CSV)",
   "Export failed": "Export failed",
+  "Choose daily backup folder": "Choose daily backup folder",
+  "Automatic backup": "Automatic backup",
+  "Turn scheduled backups on or off.": "Turn scheduled backups on or off.",
+  "Daily backup runs at 09:00, 12:00, 15:00 and 18:00 and can be restored after reinstall.": "Daily backup runs at 09:00, 12:00, 15:00 and 18:00 and can be restored after reinstall.",
+  "Backup restored": "Backup restored",
+  "Daily backup folder ready": "Daily backup folder ready",
+  "Daily backup folder selected. The backup will update at 09:00, 12:00, 15:00 and 18:00.": "Daily backup folder selected. The backup will update at 09:00, 12:00, 15:00 and 18:00.",
   "Calculation history": "Calculation history",
   "Changes are recorded from now on. Deleted rows stay here until restored.": "Changes are recorded from now on. Deleted rows stay here until restored.",
   "Search calculation history": "Search calculation history",
@@ -231,5 +238,6 @@
   "Enter a name and a valid invoice amount.": "Enter a name and a valid invoice amount.",
   "Enter a positive invoice amount to pay off.": "Enter a positive invoice amount to pay off.",
   "No invoices in these months.": "No invoices in these months.",
-  "Sound": "Sound"
+  "Sound": "Sound",
+  "Settings": "Settings"
 }
