@@ -71,11 +71,13 @@ export default function CalculatorView({
   const [debtsVisible, setDebtsVisible] = useState(false);
   const [invoicesVisible, setInvoicesVisible] = useState(false);
   const [draft, setDraft] = useState('');
+  const [draftWidth, setDraftWidth] = useState(0);
   const expressionInput = useRef(null);
   const expressionScrollRef = useRef(null);
   const scrollExpressionToEnd = () => expressionScrollRef.current?.scrollToEnd({ animated: false });
   const beginEditing = () => {
     setDraft((expression || display).split('=')[0].trim());
+    setDraftWidth(0);
     setEditing(true);
   };
   const playKeyFeedback = () => {
@@ -169,25 +171,36 @@ export default function CalculatorView({
   const displayPanel = (<View onLayout={measure('display')} style={[styles.display, { marginTop: desktop ? 0 : drawerVisible ? 0 : 'auto' }, desktop && { minHeight: 160, paddingHorizontal: 0, paddingTop: 16, paddingBottom: 24 }, compact && { minHeight: 48, paddingTop: 0, paddingBottom: 4 }]}>
           <View style={{ width: '100%', minWidth: 0 }} onLayout={({ nativeEvent }) => setResultWidth(nativeEvent.layout.width)}>
             {editing ? (
-              <TextInput
-                ref={expressionInput}
-                accessibilityLabel={t("Edit calculation")}
-                style={[styles.expression, { width: '100%', textAlign: 'right', padding: 0, borderWidth: 0, includeFontPadding: false, lineHeight: compact ? 26 : 32 }, compact && { marginBottom: 2 }, Platform.OS === 'web' && { outlineStyle: 'none' }]}
-                value={draft}
-                onChangeText={setDraft}
-                onBlur={finishEditing}
-                onSubmitEditing={() => expressionInput.current?.blur()}
-                autoFocus
-                multiline={false}
-                cursorColor="#22c55e"
-                selectionColor="#22c55e66"
-                underlineColorAndroid="transparent"
-                autoCorrect={false}
-                autoCapitalize="none"
-                keyboardType="default"
-                returnKeyType="done"
-                submitBehavior="blurAndSubmit"
-              />
+              <ScrollView
+                ref={expressionScrollRef}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                keyboardShouldPersistTaps="always"
+                style={{ width: '100%', flexGrow: 0, flexShrink: 0 }}
+                contentContainerStyle={{ minWidth: '100%', flexGrow: 1, justifyContent: 'flex-end' }}
+                onLayout={scrollExpressionToEnd}
+              >
+                <TextInput
+                  ref={expressionInput}
+                  accessibilityLabel={t("Edit calculation")}
+                  style={[styles.expression, { width: Math.max(resultWidth, draftWidth), minWidth: resultWidth, maxWidth: undefined, flexShrink: 0, textAlign: 'left', padding: 0, borderWidth: 0, includeFontPadding: false, lineHeight: compact ? 26 : 32 }, compact && { marginBottom: 2 }, Platform.OS === 'web' && { outlineStyle: 'none' }]}
+                  value={draft}
+                  onChangeText={setDraft}
+                  onContentSizeChange={({ nativeEvent }) => setDraftWidth(nativeEvent.contentSize.width + 4)}
+                  onBlur={finishEditing}
+                  onSubmitEditing={() => expressionInput.current?.blur()}
+                  autoFocus
+                  multiline={false}
+                  cursorColor="#22c55e"
+                  selectionColor="#22c55e66"
+                  underlineColorAndroid="transparent"
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  keyboardType="default"
+                  returnKeyType="done"
+                  submitBehavior="blurAndSubmit"
+                />
+              </ScrollView>
             ) : expression ? (
               <ScrollView
                 ref={expressionScrollRef}

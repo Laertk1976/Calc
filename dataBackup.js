@@ -111,6 +111,24 @@ function stateFor(value) {
     : value;
 }
 
+const historySnapshotFields = [
+  'title', 'info', 'comment', 'cred', 'fact', 'fcash', 'invoicePaidOffAt',
+  'invoicePaidOffAmount', 'paidOffAt', 'paidOffAmount', 'expression', 'value', 'type',
+];
+
+function mergeBackedUpEdits(current, incomingEvents) {
+  let row = current;
+  const events = [...incomingEvents].sort((a, b) => `${a.at || ''}|${a.id || ''}`.localeCompare(`${b.at || ''}|${b.id || ''}`));
+  for (const event of events) {
+    if (!['edit', 'undo'].includes(event.type) || !event.before || !event.after) continue;
+    const matchesBefore = historySnapshotFields.every(field => (row[field] ?? '') === (event.before[field] ?? ''));
+    if (!matchesBefore) continue;
+    row = { ...row };
+    for (const field of historySnapshotFields) row[field] = event.after[field] ?? '';
+  }
+  return row;
+}
+
 export function mergeCalculationStore(existingValue, backupValue, { replaceConflicts = false } = {}) {
   const existing = stateFor(existingValue);
   const backup = stateFor(backupValue);
@@ -138,9 +156,10 @@ export function mergeCalculationStore(existingValue, backupValue, { replaceConfl
         historyAdded += 1;
       }
     }
-    rows[index] = replaceConflicts
-      ? { ...current, ...incoming, history: [...events.values()] }
-      : { ...current, history: [...events.values()] };
+    const mergedRow = replaceConflicts
+      ? { ...current, ...incoming }
+      : mergeBackedUpEdits(current, [...events.values()].filter(event => !(current.history || []).some(existingEvent => existingEvent.id === event.id)));
+    rows[index] = { ...mergedRow, history: [...events.values()] };
   }
   const state = {
     ...existing,

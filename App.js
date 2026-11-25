@@ -88,10 +88,16 @@ function AppContent() {
 
   const findDailyBackup = async directoryUri => {
     const files = await FileSystem.StorageAccessFramework.readDirectoryAsync(directoryUri);
-    return files.find(uri => {
-      const name = decodeURIComponent(uri.split('/').pop()?.split('?')[0] || '').split('/').pop();
-      return name === AUTO_BACKUP_FILE_NAME || name === 'calc-daily-backup';
-    }) || null;
+    const matches = files.map(uri => {
+      const encodedName = uri.split('/').pop()?.split('?')[0] || '';
+      let name = encodedName;
+      try { name = decodeURIComponent(encodedName); } catch {}
+      name = name.split('/').pop();
+      const match = name.match(/^calc-daily-backup(?:\s*\((\d+)\))?(?:\.json)?$/i);
+      return match ? { uri, name, duplicateNumber: Number(match[1] || 0) } : null;
+    }).filter(Boolean);
+    matches.sort((a, b) => a.duplicateNumber - b.duplicateNumber || a.name.length - b.name.length);
+    return matches[0]?.uri || null;
   };
 
   const restoreDailyBackupFromFolder = useCallback(async directoryUri => {
