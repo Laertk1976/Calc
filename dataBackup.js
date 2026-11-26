@@ -116,15 +116,23 @@ const historySnapshotFields = [
   'invoicePaidOffAmount', 'paidOffAt', 'paidOffAmount', 'expression', 'value', 'type',
 ];
 
-function mergeBackedUpEdits(current, incomingEvents) {
+function mergeBackedUpEdits(current, incomingEvents, localEvents = []) {
   let row = current;
   const events = [...incomingEvents].sort((a, b) => `${a.at || ''}|${a.id || ''}`.localeCompare(`${b.at || ''}|${b.id || ''}`));
+  const incomingIds = new Set(events.map(event => event.id));
+  const sameValue = (left, right) => String(left ?? '') === String(right ?? '');
   for (const event of events) {
     if (!['edit', 'undo'].includes(event.type) || !event.before || !event.after) continue;
-    const matchesBefore = historySnapshotFields.every(field => (row[field] ?? '') === (event.before[field] ?? ''));
-    if (!matchesBefore) continue;
-    row = { ...row };
-    for (const field of historySnapshotFields) row[field] = event.after[field] ?? '';
+    const eventKey = `${event.at || ''}|${event.id || ''}`;
+    if (row.historyPrunedThrough && eventKey <= row.historyPrunedThrough) continue;
+    for (const field of historySnapshotFields) {
+      if (sameValue(event.before[field], event.after[field]) || !sameValue(row[field], event.before[field])) continue;
+      const supersededLocally = localEvents.some(localEvent => !incomingIds.has(localEvent.id)
+        && `${localEvent.at || ''}|${localEvent.id || ''}` > eventKey
+        && !sameValue(localEvent.before?.[field], localEvent.after?.[field]));
+      if (supersededLocally) continue;
+      row = { ...row, [field]: event.after[field] ?? '' };
+    }
   }
   return row;
 }
@@ -158,7 +166,7 @@ export function mergeCalculationStore(existingValue, backupValue, { replaceConfl
     }
     const mergedRow = replaceConflicts
       ? { ...current, ...incoming }
-      : mergeBackedUpEdits(current, [...events.values()].filter(event => !(current.history || []).some(existingEvent => existingEvent.id === event.id)));
+      : mergeBackedUpEdits(current, incoming.history || [], current.history || []);
     rows[index] = { ...mergedRow, history: [...events.values()] };
   }
   const state = {

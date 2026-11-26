@@ -19,13 +19,21 @@ export default function ListExportActions({ rows, amountField, summary, accessib
   const running = useRef(false);
   const drive = useDriveAuthorization();
   const title = t(amountField === 'fact' ? 'Invoices' : 'Debts');
+  const safeFilePart = value => String(value || '').normalize('NFKD')
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^[-.]+|[-.]+$/g, '')
+    .slice(0, 60) || 'untitled';
   const runBackup = async () => {
     const rowsToBackup = backupRows || (backupRow ? [backupRow] : null);
     if (!rowsToBackup?.length || running.current) return;
     running.current = true;
     setBusy(true);
     try {
-      const fileName = `calc-${amountField === 'fact' ? 'invoices' : 'debts'}-${new Date().toISOString().slice(0, 10)}.json`;
+      const listName = amountField === 'fact' ? 'invoices' : 'debts';
+      const cardName = !backupRows && backupRow ? `-${safeFilePart(backupRow.title)}` : '';
+      const fileName = `calc-${listName}${cardName}-${new Date().toISOString().slice(0, 10)}.json`;
       const content = JSON.stringify(backupRows
         ? createDataBackup([{ key: CALCULATION_STORAGE_KEY, value: rowsToBackup.map(normalizeCalculation) }], [])
         : createSingleCalculationBackup(normalizeCalculation(backupRow)), null, 2);

@@ -4,7 +4,7 @@ import './i18n';
 import { useTranslation } from 'react-i18next';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Platform } from 'react-native';
+import { Alert, AppState, Linking, Platform } from 'react-native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { auth } from './authClient';
 import { addSavedCalculations, calculationStore, getSavedCalculations, saveCalculationWithRows, updateSavedCalculations } from './calculationStorage';
@@ -442,6 +442,25 @@ function AppContent() {
     ], { cancelable: true, onDismiss: () => resolve(false) }));
   };
 
+  const importBackupContent = async content => {
+    const backup = parseDataBackup(content);
+    const records = backup.calculationStores.reduce((count, store) => count + (Array.isArray(store.value) ? store.value : store.value.rows).length, 0);
+    if (!await confirmBackupRestore({ records, results: backup.localHistory.length })) return false;
+    const previousRecentResults = await localHistory.load();
+    const restored = await calculationStore.restoreBackup(backup, user?.uid || null);
+    const recentResults = await localHistory.merge(restored.localHistory);
+    const previousIds = new Set(previousRecentResults.map(entry => entry.id));
+    const recentHistoryAdded = recentResults.filter(entry => !previousIds.has(entry.id)).length;
+    setHistoryEntries(recentResults);
+    setSavedCalculations(await getSavedCalculations(user?.uid));
+    Alert.alert(t('Backup restored'), t('Backup merge summary', {
+      added: restored.added,
+      conflicts: restored.conflicts,
+      history: restored.historyAdded + recentHistoryAdded,
+    }));
+    return true;
+  };
+
   const importCsvFile = async () => {
     let importingBackup = false;
     try {
@@ -451,21 +470,7 @@ function AppContent() {
       const content = asset.file?.text ? await asset.file.text() : await FileSystem.readAsStringAsync(asset.uri);
       if (/\.json$/i.test(asset.name || '') || content.trimStart().startsWith('{')) {
         importingBackup = true;
-        const backup = parseDataBackup(content);
-        const records = backup.calculationStores.reduce((count, store) => count + (Array.isArray(store.value) ? store.value : store.value.rows).length, 0);
-        if (!await confirmBackupRestore({ records, results: backup.localHistory.length })) return;
-        const previousRecentResults = await localHistory.load();
-        const restored = await calculationStore.restoreBackup(backup, user?.uid || null);
-        const recentResults = await localHistory.merge(restored.localHistory);
-        const previousIds = new Set(previousRecentResults.map(entry => entry.id));
-        const recentHistoryAdded = recentResults.filter(entry => !previousIds.has(entry.id)).length;
-        setHistoryEntries(recentResults);
-        setSavedCalculations(await getSavedCalculations(user?.uid));
-        Alert.alert(t('Backup restored'), t('Backup merge summary', {
-          added: restored.added,
-          conflicts: restored.conflicts,
-          history: restored.historyAdded + recentHistoryAdded,
-        }));
+        await importBackupContent(content);
         return;
       }
       if (!requirePro()) return;
@@ -478,6 +483,32 @@ function AppContent() {
       Alert.alert(t(importingBackup ? 'Import failed' : 'CSV import failed'), error?.message || t('Please try again.'));
     }
   };
+
+  const receivedBackupUris = useRef(new Set());
+  useEffect(() => {
+    if (Platform.OS !== 'android') return undefined;
+    let active = true;
+    const openBackupUri = async uri => {
+      if (!active || !uri || !/^(content|file):\/\//i.test(uri) || receivedBackupUris.current.has(uri)) return;
+      receivedBackupUris.current.add(uri);
+      let cachedUri;
+      try {
+        cachedUri = `${FileSystem.cacheDirectory}received-calc-backup-${Date.now()}.json`;
+        await FileSystem.copyAsync({ from: uri, to: cachedUri });
+        const content = await FileSystem.readAsStringAsync(cachedUri);
+        await importBackupContent(content);
+      } catch (error) {
+        Alert.alert(t('Import failed'), error?.message || t('Please try again.'));
+      } finally {
+        if (cachedUri) await FileSystem.deleteAsync(cachedUri, { idempotent: true }).catch(() => {});
+      }
+    };
+    const subscription = Linking.addEventListener('url', ({ url }) => { void openBackupUri(url); });
+    void Linking.getInitialURL().then(openBackupUri).catch(error => {
+      if (active) Alert.alert(t('Import failed'), error?.message || t('Please try again.'));
+    });
+    return () => { active = false; subscription.remove(); };
+  }, [user?.uid, t]);
 
   const openSaveDialog = (type) => {
     if (!requirePro()) return;
