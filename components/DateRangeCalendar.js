@@ -13,7 +13,7 @@ function toKey(date) {
   return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
 }
 
-export default function DateRangeCalendar({ fromDate, toDate: endDate, onChange, onApply }) {
+export default function DateRangeCalendar({ fromDate, toDate: endDate, onChange, onApply, onAllDates }) {
   const { t, i18n } = useTranslation();
   const styles = useCalculatorStyles();
   const [active, setActive] = useState('from');
@@ -62,6 +62,9 @@ export default function DateRangeCalendar({ fromDate, toDate: endDate, onChange,
         })}
       </View>
       <View style={actionStyles.row}>
+        {onAllDates && <Pressable accessibilityRole="button" onPress={onAllDates} style={({ pressed }) => [actionStyles.button, pressed && styles.pressed]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={actionStyles.label}>{t("All Dates")}</Text>
+        </Pressable>}
         <Pressable accessibilityRole="button" onPress={() => { const today = new Date(); const key = toKey(today); onChange(key, key); setMonth(today); setActive('from'); }} style={({ pressed }) => [actionStyles.button, pressed && styles.pressed]}>
           <Text numberOfLines={1} adjustsFontSizeToFit style={actionStyles.label}>{t("Today")}</Text>
         </Pressable>

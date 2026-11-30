@@ -12,6 +12,10 @@ export function getPaidOffTotal(rows) {
   }, 0), 0);
 }
 
+export function getTableRowDate(row) {
+  return row?.paymentOnly ? row.createdAt : row?.savedAt || row?.createdAt;
+}
+
 // Payment entries are display-only: never move or duplicate the original amounts.
 export function getTablePaymentRows(rows) {
   return rows.filter(row => !row.deletedAt).flatMap(row => {

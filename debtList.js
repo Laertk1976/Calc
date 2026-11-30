@@ -63,6 +63,17 @@ export function selectedDebtRows(calculations, ids, amountField = 'cred') {
   );
 }
 
+function payoffFields(amountField) {
+  return amountField === 'fact'
+    ? ['invoicePaidOffAt', 'invoicePaidOffAmount']
+    : ['paidOffAt', 'paidOffAmount'];
+}
+
+function dateKey(value) {
+  const date = new Date(value || '');
+  return Number.isNaN(date.getTime()) ? '' : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export function debtNames(calculations, query = '', amountField = 'cred') {
   const names = new Map();
   for (const row of debtRows(calculations, '', '', null, amountField)) {
@@ -73,14 +84,29 @@ export function debtNames(calculations, query = '', amountField = 'cred') {
 }
 
 export function debtRows(calculations, from = '', to = '', name = null, amountField = 'cred', unpaidOnly = false) {
+  const [paidAtField, paidAmountField] = payoffFields(amountField);
   return calculations.filter(row => !row.deletedAt).map(normalizeCalculation)
     .filter(row => row[amountField] !== '' && row[amountField] !== null && row[amountField] !== undefined)
-    .filter(row => !unpaidOnly || (!row[amountField === 'fact' ? 'invoicePaidOffAt' : 'paidOffAt'] && Number(String(row[amountField]).replace(/,/g, '')) > 0))
     .filter(row => name === null || debtNameKey(row.title) === debtNameKey(name))
     .filter(row => {
-      const month = monthKey(row.savedAt || row.createdAt);
-      const date = new Date(row.savedAt || row.createdAt);
-      const day = month ? `${month}-${String(date.getDate()).padStart(2, '0')}` : '';
-      return (!from && !to) || (day && (!from || day.slice(0, from.length) >= from) && (!to || day.slice(0, to.length) <= to));
-    }).sort((a, b) => rowDateValue(b) - rowDateValue(a));
+      const day = dateKey(row.savedAt || row.createdAt);
+      const paidDay = dateKey(row[paidAtField]);
+      const inRange = value => Boolean(value)
+        && (!from || value.slice(0, from.length) >= from)
+        && (!to || value.slice(0, to.length) <= to);
+      // A payoff is a dated event too: show its row in the payoff period even
+      // when the debt or invoice was originally recorded in an earlier month.
+      return (!from && !to) || inRange(day) || inRange(paidDay);
+    }).map(row => {
+      if ((!from && !to) || !row[paidAtField]) return row;
+      const paidDay = dateKey(row[paidAtField]);
+      // Treat the selected period as a historical snapshot. Before the payoff
+      // date, restore the outstanding balance and hide the future payment.
+      if (to && paidDay && paidDay.slice(0, to.length) > to) {
+        return { ...row, [amountField]: row[paidAmountField], [paidAtField]: '', [paidAmountField]: '' };
+      }
+      return row;
+    })
+    .filter(row => !unpaidOnly || (!row[paidAtField] && Number(String(row[amountField]).replace(/,/g, '')) > 0))
+    .sort((a, b) => rowDateValue(b) - rowDateValue(a));
 }

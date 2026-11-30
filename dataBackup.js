@@ -116,6 +116,10 @@ const historySnapshotFields = [
   'invoicePaidOffAmount', 'paidOffAt', 'paidOffAmount', 'expression', 'value', 'type',
 ];
 
+const payoffSnapshotFields = new Set([
+  'cred', 'fact', 'invoicePaidOffAt', 'invoicePaidOffAmount', 'paidOffAt', 'paidOffAmount',
+]);
+
 function mergeBackedUpEdits(current, incomingEvents, localEvents = []) {
   let row = current;
   const events = [...incomingEvents].sort((a, b) => `${a.at || ''}|${a.id || ''}`.localeCompare(`${b.at || ''}|${b.id || ''}`));
@@ -126,7 +130,10 @@ function mergeBackedUpEdits(current, incomingEvents, localEvents = []) {
     const eventKey = `${event.at || ''}|${event.id || ''}`;
     if (row.historyPrunedThrough && eventKey <= row.historyPrunedThrough) continue;
     for (const field of historySnapshotFields) {
-      if (sameValue(event.before[field], event.after[field]) || !sameValue(row[field], event.before[field])) continue;
+      const paymentEvent = ['paidOffAt', 'invoicePaidOffAt'].some(key =>
+        !sameValue(event.before[key], event.after[key]));
+      if (sameValue(event.before[field], event.after[field])
+        || (!sameValue(row[field], event.before[field]) && !(paymentEvent && payoffSnapshotFields.has(field)))) continue;
       const supersededLocally = localEvents.some(localEvent => !incomingIds.has(localEvent.id)
         && `${localEvent.at || ''}|${localEvent.id || ''}` > eventKey
         && !sameValue(localEvent.before?.[field], localEvent.after?.[field]));

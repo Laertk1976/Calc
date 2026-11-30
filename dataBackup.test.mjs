@@ -44,6 +44,20 @@ test('merges missing records and history without replacing existing values or pu
   assert.equal(merged.historyAdded, 2);
 });
 
+test('restores a backed-up payoff and its balance when the matching PC row drifted', () => {
+  const before = { cred: '27900', paidOffAt: '', paidOffAmount: '' };
+  const after = { cred: '0', paidOffAt: '2026-10-23T13:44:00.000Z', paidOffAmount: '27900' };
+  const incoming = {
+    id: 'same', ...after,
+    history: [{ id: 'payoff', at: after.paidOffAt, type: 'edit', before, after }],
+  };
+  const current = [{ id: 'same', cred: '100', paidOffAt: '', paidOffAmount: '', history: [] }];
+  const merged = mergeCalculationStore(current, [incoming]);
+  assert.equal(merged.value[0].cred, '0');
+  assert.equal(merged.value[0].paidOffAt, after.paidOffAt);
+  assert.equal(merged.value[0].paidOffAmount, '27900');
+});
+
 test('single card backup carries one row and receiver merge updates its fields', () => {
   const incoming = { id: 'card', title: 'Client', cred: '125', fact: '60', history: [{ id: 'remote-edit', at: '3', type: 'edit' }] };
   const backup = createSingleCalculationBackup(incoming);

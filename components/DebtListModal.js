@@ -18,7 +18,7 @@ const UNDO_WINDOW_MS = 5 * 60 * 1000;
 
 export default function DebtListModal({ calculations, onClose, onUpdate, syncStatus, onRetrySync, amountField = 'cred', inline = false }) {
   const { hasPro, requirePro, today: todayKey } = usePro();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
   const styles = useCalculatorStyles();
@@ -70,7 +70,7 @@ export default function DebtListModal({ calculations, onClose, onUpdate, syncSta
   };
   const rows = debtRows(calculations, from.split('/').reverse().join('-'), to.split('/').reverse().join('-'), selectedName, amountField, filterUnpaid);
   const allSelectedRows = selectedId === null ? [] : selectedDebtRows(calculations, selectedId, amountField);
-  const selectedRows = allSelectedRows.filter(row => !filterUnpaid || !row[paidAt]);
+  const selectedRows = selectedId === null ? [] : rows.filter(row => selectedId.includes(row.id));
   const selectedRow = allSelectedRows[0];
   const groups = groupDebtRows(rows, amountField);
   const visibleRows = selectedRow ? selectedRows : groups.map(group => group.rows[0]);
@@ -104,7 +104,7 @@ export default function DebtListModal({ calculations, onClose, onUpdate, syncSta
     ? `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`
     : rangeLabel;
   const button = (label, action, disabled = false, inRow = false) => <Pressable accessibilityRole="button" disabled={disabled} onPress={action} style={[s.button, inRow && s.rowButton, disabled && { opacity: 0.5 }]}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={s.buttonText}>{label}</Text></Pressable>;
-  const payoffDetails = row => row[paidAt] ? <Text style={s.paid}>{t('Paid off amount')}: {pretty(String(row[paidAmount]))}{'\n'}{t('Paid off at')}: {new Date(row[paidAt]).toLocaleString(i18n.resolvedLanguage)}</Text> : null;
+  const payoffDetails = row => row[paidAt] ? <Text style={s.paid}>{t('Paid off amount')}: {pretty(String(row[paidAmount]))}{'\n'}{t('Paid off at')}: {formatSavedDate(row[paidAt])}</Text> : null;
   const deleteDebt = async row => {
     if (!requirePro()) return;
     if (saving) return;

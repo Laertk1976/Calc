@@ -119,9 +119,22 @@ test('unpaid filter combines with name and date filters and follows payoff and u
   assert.equal(debtRows(entries, '2026-01', '2026-01', 'Anna').length, 4);
   const at = '2026-03-01T12:00:00Z';
   const paid = applyCalculationChange(entries, { type: 'edit', id: 'open', payOff: true, changes: {} }, at);
-  assert.equal(filtered(paid).length, 0);
+  assert.deepEqual(filtered(paid).map(row => [row.id, row.cred, row.paidOffAt]), [['open', '1200', '']]);
   const restored = applyCalculationChange(paid, { type: 'edit', id: 'open', undoPayOff: true, paidOffAt: at, changes: {} });
   assert.deepEqual(filtered(restored).map(row => row.id), ['open']);
+});
+
+test('a November payoff is not shown as paid in an October date-range snapshot', () => {
+  const entry = {
+    id: 'october-debt', title: 'Customer', cred: '0',
+    savedAt: '2026-10-31T15:41:00+04:00',
+    paidOffAt: '2026-11-03T10:44:39+04:00', paidOffAmount: '24750',
+  };
+  const historical = debtRows([entry], '2026-10-01', '2026-10-31');
+  assert.equal(historical.length, 1);
+  assert.equal(historical[0].cred, '24750');
+  assert.equal(historical[0].paidOffAt, '');
+  assert.equal(historical[0].paidOffAmount, '');
 });
 test('distance counts calendar months across years rather than days', () => {
   assert.equal(monthDistance('2025-12-31T12:00:00', new Date(2026, 0, 1)), 1);

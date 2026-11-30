@@ -47,7 +47,7 @@ export function normalizeCalculation(calc) {
     title: calc.title || '',
     info: calc.info !== undefined ? calc.info : info,
     expression: expression || calc.info || rawVal,
-    comment: calc.comment !== undefined ? calc.comment : (type === 'Add' ? rawVal : ''),
+    comment: calc.comment ?? '',
     cred: calc.cred !== undefined ? calc.cred : (type === 'Cred' ? rawVal : ''),
     fact: calc.fact !== undefined ? calc.fact : (type === 'Fact' ? rawVal : ''),
     fcash: calc.fcash !== undefined ? calc.fcash : (type === 'Fcash' ? rawVal : ''),

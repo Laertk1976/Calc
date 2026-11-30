@@ -23,7 +23,7 @@ import useDriveAuthorization from '../useDriveAuthorization';
 import { normalizeCalculation } from '../calculationHistory';
 import CalculationHistoryModal from './CalculationHistoryModal';
 import { buildDriveExportFileName } from '../driveExportNames';
-import { getPaidOffEntries, getTablePaymentRows } from '../paidOff';
+import { getPaidOffEntries, getTablePaymentRows, getTableRowDate } from '../paidOff';
 
 function paidOffText(row, t) {
   return getPaidOffEntries(row).map(entry => `${t(entry.category)}: ${formatNumberDisplay(entry.amount)}`).join('\n');
@@ -564,7 +564,7 @@ export default function CalculationTableModal({
       return false;
     }
 
-    const dateKey = getDateKey(r.savedAt || r.createdAt);
+    const dateKey = getDateKey(getTableRowDate(r));
 
     if ((!searchValue || calendarRangeApplied) && (fromDate || toDate)) {
       const t = parseDateKeyToTime(dateKey);
@@ -1067,9 +1067,11 @@ export default function CalculationTableModal({
                           disabled={calc.paymentOnly}
                           onPress={() => setTextModal({ visible: true, rowId: calc.id, field: 'info', text: calc.info || '' })}
                         >
-                          <Text style={[styles.cellPressableText, !calc.info && { color: '#64748b' }]} numberOfLines={1}>
-                            {calc.info || t("Formula / Info")}
-                          </Text>
+                          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
+                            <Text style={[styles.cellPressableText, !calc.info && { color: '#64748b' }]}>
+                              {calc.info || t("Formula / Info")}
+                            </Text>
+                          </ScrollView>
                         </Pressable>
                       </View>
 
@@ -1339,7 +1341,7 @@ export default function CalculationTableModal({
           <View style={[styles.dropdownPanel, { maxHeight: '90%' }]}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 4 }}>
               <Text style={styles.dropdownTitle}>{t("Choose date range")}</Text>
-              {dateDropdownVisible && <DateRangeCalendar fromDate={fromDate} toDate={toDate} onChange={(from, to) => { setFromDate(from); setToDate(to); }} onApply={() => { setCalendarRangeApplied(true); setDateDropdownVisible(false); }} />}
+              {dateDropdownVisible && <DateRangeCalendar fromDate={fromDate} toDate={toDate} onChange={(from, to) => { setFromDate(from); setToDate(to); }} onAllDates={() => { setFromDate(''); setToDate(''); setCalendarRangeApplied(true); setDateDropdownVisible(false); }} onApply={() => { setCalendarRangeApplied(true); setDateDropdownVisible(false); }} />}
               <Text style={styles.listSubtitle}>{getFilterLabel()}</Text>
               <Text style={styles.listSubtitle}>{t('Rows in range')}: {filteredRows.length}</Text>
             </ScrollView>

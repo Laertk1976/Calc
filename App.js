@@ -26,7 +26,7 @@ import * as Sharing from 'expo-sharing';
 import { createLocalCalculationHistory, HISTORY_KEY } from './localCalculationHistory';
 import { parseTableCsv } from './tableCsvExport';
 import { parseDataBackup } from './dataBackup';
-import { getWebBackupDirectory, setWebBackupDirectory } from './webDailyBackup';
+import { getWebBackupDirectory, removeWebBackupDirectory, setWebBackupDirectory } from './webDailyBackup';
 
 const localHistory = createLocalCalculationHistory(AsyncStorage);
 const MAX_INPUT_DIGITS = 15;
@@ -330,46 +330,65 @@ function AppContent() {
       setSavedCalculations(calculations);
       setHistoryEntries(recentResults);
       if (!calculations.length && !recentResults.length) {
-        Alert.alert(t('Nothing to clear'), t('There are no saved calculations or recent results on this phone.'));
+        const message = t('There are no saved calculations or recent results on this phone.');
+        if (Platform.OS === 'web') window.alert(`${t('Nothing to clear')}\n\n${message}`);
+        else Alert.alert(t('Nothing to clear'), message);
+        return;
+      }
+      const message = t('This permanently deletes {{calculations}} saved calculations and {{results}} recent results from this phone. This cannot be undone.', {
+        calculations: calculations.length,
+        results: recentResults.length,
+      });
+      const clearData = async () => {
+        try {
+          if (Platform.OS === 'web') {
+            // The backup file belongs to the user-selected folder and may need
+            // a fresh browser permission to delete. Forget the folder instead
+            // so clearing app data never fails on external file permissions.
+            await removeWebBackupDirectory();
+            await AsyncStorage.setItem(AUTO_BACKUP_ENABLED_KEY, 'false');
+            await AsyncStorage.removeItem(AUTO_BACKUP_DATE_KEY);
+            setDailyBackupEnabled(false);
+          } else {
+            await removeDailyBackup();
+          }
+          await calculationStore.clearAllLocal(user?.uid || null);
+          await localHistory.clear();
+          setSavedCalculations([]);
+          setHistoryEntries([]);
+          setListVisible(false);
+          setTableVisible(false);
+          setDisplay('0');
+          setStoredValue(null);
+          setOperator(null);
+          setFreshInput(true);
+          setExpression('');
+          if (Platform.OS === 'web') window.alert(`${t('Calculations cleared')}\n\n${t('All saved calculations and recent results were deleted from this phone.')}`);
+          else Alert.alert(t('Calculations cleared'), t('All saved calculations and recent results were deleted from this phone.'));
+        } catch (error) {
+          if (Platform.OS === 'web') window.alert(`${t('Error')}\n\n${error?.message || t('Could not clear local data.')}`);
+          else Alert.alert(t('Error'), error?.message || t('Could not clear local data.'));
+        }
+      };
+      if (Platform.OS === 'web') {
+        if (window.confirm(`${t('Clear all calculations?')}\n\n${message}`)) await clearData();
         return;
       }
       Alert.alert(
         t('Clear all calculations?'),
-        t('This permanently deletes {{calculations}} saved calculations and {{results}} recent results from this phone. This cannot be undone.', {
-          calculations: calculations.length,
-          results: recentResults.length,
-        }),
+        message,
         [
           { text: t('Cancel'), style: 'cancel' },
           {
             text: t('Delete all'),
             style: 'destructive',
-            onPress: () => {
-              void (async () => {
-                try {
-                  await removeDailyBackup();
-                  await calculationStore.clearAllLocal(user?.uid || null);
-                  await localHistory.clear();
-                  setSavedCalculations([]);
-                  setHistoryEntries([]);
-                  setListVisible(false);
-                  setTableVisible(false);
-                  setDisplay('0');
-                  setStoredValue(null);
-                  setOperator(null);
-                  setFreshInput(true);
-                  setExpression('');
-                  Alert.alert(t('Calculations cleared'), t('All saved calculations and recent results were deleted from this phone.'));
-                } catch (error) {
-                  Alert.alert(t('Error'), error?.message || t('Could not clear local data.'));
-                }
-              })();
-            },
+            onPress: () => { void clearData(); },
           },
         ],
       );
     } catch (error) {
-      Alert.alert(t('Error'), error?.message || t('Could not clear local data.'));
+      if (Platform.OS === 'web') window.alert(`${t('Error')}\n\n${error?.message || t('Could not clear local data.')}`);
+      else Alert.alert(t('Error'), error?.message || t('Could not clear local data.'));
     }
   };
 

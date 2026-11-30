@@ -10,6 +10,8 @@ const moduleSource = `
   ${source}
   export { filterCalculationsForDateRange };
 `;
+const paidOffSource = await readFile(new URL('./paidOff.js', import.meta.url), 'utf8');
+const { getTablePaymentRows, getTableRowDate } = await import(`data:text/javascript;base64,${Buffer.from(paidOffSource).toString('base64')}`);
 const { filterCalculationsForDateRange } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
 
 test('menu CSV filters to the selected date range and sorts rows newest first', () => {
@@ -29,4 +31,15 @@ test('menu CSV filters to the selected date range and sorts rows newest first', 
     'october-early',
     'september',
   ]);
+});
+
+test('October date filter includes a payment made in October for a September record', () => {
+  const row = {
+    id: 'september-record', title: 'Customer', savedAt: '2026-09-16T12:00:00.000Z',
+    paidOffAt: '2026-10-23T13:44:00.000Z', paidOffAmount: '56500',
+  };
+  const payment = getTablePaymentRows([row]).find(item => item.paymentOnly);
+  assert.equal(getTableRowDate(payment), row.paidOffAt);
+  assert.equal(new Date(getTableRowDate(payment)).getMonth(), 9);
+  assert.deepEqual(filterCalculationsForDateRange([row], '01/10/2026', '31/10/2026'), []);
 });
