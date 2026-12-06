@@ -13,6 +13,7 @@ import DateRangeCalendar from './DateRangeCalendar';
 import { raisedButton, pressedButton } from '../buttonAppearance';
 
 const tutorialSlides = [
+  { image: require('../assets/tutorial-backup-folder.jpg'), caption: 'Choose the backup folder', detail: 'Tap the Calc backup folder, then tap Use this folder to allow access.' },
   { image: require('../assets/tutorial-calculation-history.jpg'), caption: 'Back up and restore your calculations' },
   { image: require('../assets/tutorial-debts-wide.jpg'), caption: 'Switch between lists and use calculator actions' },
   { image: require('../assets/tutorial-invoices.jpg'), caption: 'Review invoices and filter by date' },
@@ -154,7 +155,7 @@ export default function SettingsDrawer({ user, onOpenAuth, onExportCsv, onBackup
               <Pressable testID="language-menu" accessibilityRole="button" accessibilityLabel={t('Language')} accessibilityState={{ expanded: languageOpen }} onPress={() => setLanguageOpen(value => !value)}
                 ref={languageRow} style={s.row}>
                 <Ionicons name="language-outline" size={22} color="#a8caff" />
-                <View style={s.label}><Text style={s.text}>{t('Language')}</Text><Text style={s.detail}>{custom.active ? 'Custom' : selected.name}</Text></View>
+                <View style={s.label}><Text style={s.text}>{t('Language')}</Text><Text style={s.detail}>{custom.active ? t('Custom') : selected.name}</Text></View>
                 <Ionicons name={languageOpen ? 'chevron-up' : 'menu'} size={24} color="#e2e8f0" />
               </Pressable>
               <Animated.View testID="drawer-languages" pointerEvents={languageOpen ? 'auto' : 'none'}
@@ -168,7 +169,7 @@ export default function SettingsDrawer({ user, onOpenAuth, onExportCsv, onBackup
                     <Text style={[s.text, s.label]}>{language.name}</Text>
                     {!custom.active && selected.code === language.code && <Ionicons name="checkmark" size={20} color="#86efac" />}
                   </Pressable>)}
-                  <Pressable accessibilityRole="radio" accessibilityState={{ checked: custom.active }} onPress={() => { custom.chooseCustom(); setLanguageOpen(false); }} style={s.language}><Text style={[s.text, s.label]}>Custom</Text>{custom.active && <Ionicons name="checkmark" size={20} color="#86efac" />}</Pressable>
+                  <Pressable accessibilityRole="radio" accessibilityLabel={t('Custom')} accessibilityState={{ checked: custom.active }} onPress={() => { custom.chooseCustom(); setLanguageOpen(false); }} style={s.language}><Text style={[s.text, s.label]}>{t('Custom')}</Text>{custom.active && <Ionicons name="checkmark" size={20} color="#86efac" />}</Pressable>
                 </View>
               </Animated.View>
               <LegalLinks />
@@ -217,7 +218,12 @@ export default function SettingsDrawer({ user, onOpenAuth, onExportCsv, onBackup
             {tutorialSlides.map(({ image, caption, detail }, index) => <View key={caption} style={s.tutorialSlide}>
               <Text style={s.tutorialCaption}>{t(caption)}</Text>
               {detail ? <Text style={s.tutorialDetail}>{t(detail)}</Text> : null}
-              <Image source={image} resizeMode="contain" style={[s.tutorialImage, index === 1 && s.tutorialWideImage]} />
+              <View style={index === 0 ? s.tutorialImageFrame : undefined}>
+                <Image source={image} resizeMode="contain" style={[s.tutorialImage, index === 2 && s.tutorialWideImage]} />
+                {index === 0 ? <View pointerEvents="none" style={s.backupFolderArrow}>
+                  <Ionicons name="arrow-down" size={42} color="#ff4840" />
+                </View> : null}
+              </View>
             </View>)}
           </ScrollView>
         </View>
@@ -232,9 +238,11 @@ const s = StyleSheet.create({
   tutorialOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.65)', padding: 16 },
   tutorialCard: { width: '100%', maxWidth: 440, backgroundColor: '#111827', borderRadius: 16, borderWidth: 1, borderColor: '#334155', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 8 },
   tutorialSlide: { paddingVertical: 12, borderBottomWidth: 1, borderColor: '#263449', gap: 8 },
-  tutorialCaption: { color: '#f8fafc', fontSize: 16, fontWeight: '600' },
+  tutorialCaption: { color: '#f8fafc', fontSize: 16, fontWeight: '500' },
   tutorialDetail: { color: '#cbd5e1', fontSize: 14, lineHeight: 20 },
+  tutorialImageFrame: { width: '100%', height: 310, position: 'relative' },
   tutorialImage: { width: '100%', height: 310, borderRadius: 10, backgroundColor: '#0b1220' },
+  backupFolderArrow: { position: 'absolute', left: '19%', top: '34%', transform: [{ rotate: '-42deg' }], backgroundColor: 'rgba(15,23,42,0.78)', borderRadius: 24, padding: 2 },
   tutorialWideImage: { height: 190 },
   drawer: { position: 'absolute', right: 0, top: 0, bottom: 0, backgroundColor: '#111827', borderLeftWidth: 1, borderColor: '#334155', paddingHorizontal: 18 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 12 },

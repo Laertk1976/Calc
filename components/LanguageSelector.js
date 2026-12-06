@@ -39,10 +39,10 @@ export default function LanguageSelector() {
                   <Text style={{ color: '#ffffff', fontSize: 16 }}>{language.name}{selected.code === language.code ? ' ✓' : ''}</Text>
                 </Pressable>
               ))}
-              <Pressable accessibilityRole="button" accessibilityLabel="Custom"
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Custom')}
                 onPress={() => { custom.chooseCustom(); setOpen(false); }}
                 style={{ padding: 12, minHeight: 44, borderTopWidth: 1, borderTopColor: '#64748b', borderRadius: 4, backgroundColor: custom.active ? '#2563eb' : 'transparent' }}>
-                <Text style={{ color: '#ffffff', fontSize: 16 }}>Custom</Text>
+                <Text style={{ color: '#ffffff', fontSize: 16 }}>{t('Custom')}</Text>
               </Pressable>
             </ScrollView>
           </View>

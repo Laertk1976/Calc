@@ -5,6 +5,7 @@
     "Menu": "Menu",
     "Tutorial": "Tutorial",
     "Settings": "Settings",
+    "Custom": "Custom",
     "Back up and restore your calculations": "Use Full backup in the menu to save a copy, or Import / restore to restore your data.",
     "Switch between lists and use calculator actions": "Use the tabs to switch views. The calculator buttons on the right add debts or invoices.",
     "Review invoices and filter by date": "Open Invoices to review amounts and use the date controls to filter the list.",
@@ -26,7 +27,9 @@
     "Restore": "Restore",
     "Backup restored": "Backup restored",
     "Backup merge summary": "Added {{added}} calculations; skipped {{conflicts}} matching records; added {{history}} history entries.",
-    "Import failed": "Import failed"
+    "Import failed": "Import failed",
+    "Choose the backup folder": "Choose the backup folder",
+    "Tap the Calc backup folder, then tap Use this folder to allow access.": "Select the folder you created, then tap Use this folder to allow access."
   },
   "hy": {
     "Open menu": "Բացել ընտրացանկը",
@@ -34,6 +37,7 @@
     "Menu": "Ընտրացանկ",
     "Tutorial": "Ուսուցում",
     "Settings": "Կարգավորումներ",
+    "Custom": "Անհատական",
     "Back up and restore your calculations": "Օգտագործեք «Ամբողջական պահուստ»՝ պատճենը պահելու, կամ «Ներմուծել / վերականգնել»՝ տվյալները վերականգնելու համար։",
     "Switch between lists and use calculator actions": "Օգտագործեք ներդիրները՝ տեսքերը փոխելու համար։ Աջ կողմի հաշվիչի կոճակներով կարող եք ավելացնել պարտքեր կամ հաշիվներ։",
     "Review invoices and filter by date": "Բացեք «Հաշիվներ»՝ գումարները դիտելու և ամսաթվով զտելու համար։",
@@ -51,7 +55,9 @@
     "Restore": "Վերականգնել",
     "Backup restored": "Պահուստը վերականգնված է",
     "Backup merge summary": "Ավելացվել է {{added}} հաշվարկ, բաց է թողնվել {{conflicts}} կրկնվող գրառում, ավելացվել է {{history}} պատմության գրառում։",
-    "Import failed": "Ներմուծումը ձախողվեց"
+    "Import failed": "Ներմուծումը ձախողվեց",
+    "Choose the backup folder": "Ընտրեք պահուստավորման թղթապանակը",
+    "Tap the Calc backup folder, then tap Use this folder to allow access.": "Ընտրեք ձեր ստեղծած թղթապանակը, ապա սեղմեք «Օգտագործել այս թղթապանակը»՝ հասանելիություն թույլատրելու համար։"
   },
   "ru": {
     "Open menu": "Открыть меню",
@@ -59,6 +65,7 @@
     "Menu": "Меню",
     "Tutorial": "Обучение",
     "Settings": "Настройки",
+    "Custom": "Свой",
     "Back up and restore your calculations": "Используйте «Полная копия», чтобы сохранить данные, или «Импорт / восстановление», чтобы восстановить их.",
     "Switch between lists and use calculator actions": "Переключайтесь между вкладками. Кнопки калькулятора справа позволяют добавлять долги и счета.",
     "Review invoices and filter by date": "Откройте «Счета», чтобы просмотреть суммы и отфильтровать их по дате.",
@@ -76,7 +83,9 @@
     "Restore": "Восстановить",
     "Backup restored": "Копия восстановлена",
     "Backup merge summary": "Добавлено расчётов: {{added}}; пропущено совпадений: {{conflicts}}; добавлено записей истории: {{history}}.",
-    "Import failed": "Не удалось импортировать"
+    "Import failed": "Не удалось импортировать",
+    "Choose the backup folder": "Выберите папку для резервной копии",
+    "Tap the Calc backup folder, then tap Use this folder to allow access.": "Выберите созданную вами папку, затем нажмите «Использовать эту папку», чтобы предоставить доступ."
   },
   "ja": {
     "Open menu": "メニューを開く",
@@ -84,6 +93,7 @@
     "Menu": "メニュー",
     "Tutorial": "チュートリアル",
     "Settings": "設定",
+    "Custom": "カスタム",
     "Back up and restore your calculations": "メニューの「完全バックアップ」でデータを保存し、「読み込み／復元」で復元できます。",
     "Switch between lists and use calculator actions": "タブで表示を切り替えます。右側の電卓ボタンから債務や請求書を追加できます。",
     "Review invoices and filter by date": "「請求書」を開くと、金額の確認や日付での絞り込みができます。",
@@ -101,7 +111,9 @@
     "Restore": "復元",
     "Backup restored": "バックアップを復元しました",
     "Backup merge summary": "計算を {{added}} 件追加、重複記録を {{conflicts}} 件スキップ、履歴を {{history}} 件追加しました。",
-    "Import failed": "インポートに失敗しました"
+    "Import failed": "インポートに失敗しました",
+    "Choose the backup folder": "バックアップ用フォルダーを選択",
+    "Tap the Calc backup folder, then tap Use this folder to allow access.": "自分で作成したフォルダーを選択し、「このフォルダーを使用」をタップしてアクセスを許可します。"
   },
   "hi": {
     "Open menu": "मेनू खोलें",
@@ -109,6 +121,7 @@
     "Menu": "मेनू",
     "Tutorial": "ट्यूटोरियल",
     "Settings": "सेटिंग्स",
+    "Custom": "कस्टम",
     "Back up and restore your calculations": "डेटा की प्रति सहेजने के लिए मेनू में पूरा बैकअप चुनें, या उसे वापस लाने के लिए आयात / पुनर्स्थापित करें चुनें।",
     "Switch between lists and use calculator actions": "दृश्य बदलने के लिए टैब चुनें। दाईं ओर के कैलकुलेटर बटन से कर्ज़ या इनवॉइस जोड़ें।",
     "Review invoices and filter by date": "राशियाँ देखने और तारीख के अनुसार फ़िल्टर करने के लिए इनवॉइस खोलें।",
@@ -126,7 +139,9 @@
     "Restore": "पुनर्स्थापित करें",
     "Backup restored": "बैकअप पुनर्स्थापित",
     "Backup merge summary": "{{added}} गणनाएँ जोड़ी गईं; {{conflicts}} दोहराए गए रिकॉर्ड छोड़े गए; {{history}} इतिहास प्रविष्टियाँ जोड़ी गईं।",
-    "Import failed": "आयात विफल"
+    "Import failed": "आयात विफल",
+    "Choose the backup folder": "बैकअप फ़ोल्डर चुनें",
+    "Tap the Calc backup folder, then tap Use this folder to allow access.": "आपने जो फ़ोल्डर बनाया है उसे चुनें, फिर पहुँच की अनुमति देने के लिए “इस फ़ोल्डर का उपयोग करें” पर टैप करें।"
   },
   "ko": {
     "Open menu": "메뉴 열기",
@@ -134,6 +149,7 @@
     "Menu": "메뉴",
     "Tutorial": "튜토리얼",
     "Settings": "설정",
+    "Custom": "사용자 지정",
     "Back up and restore your calculations": "메뉴에서 전체 백업으로 데이터를 저장하거나 가져오기 / 복원으로 데이터를 복원하세요.",
     "Switch between lists and use calculator actions": "탭으로 보기를 전환하세요. 오른쪽 계산기 버튼으로 채무나 청구서를 추가할 수 있습니다.",
     "Review invoices and filter by date": "청구서를 열어 금액을 확인하고 날짜별로 필터링하세요.",
@@ -151,6 +167,8 @@
     "Restore": "복원",
     "Backup restored": "백업 복원 완료",
     "Backup merge summary": "계산 {{added}}개 추가, 중복 기록 {{conflicts}}개 건너뜀, 기록 {{history}}개 추가.",
-    "Import failed": "가져오기 실패"
+    "Import failed": "가져오기 실패",
+    "Choose the backup folder": "백업 폴더 선택",
+    "Tap the Calc backup folder, then tap Use this folder to allow access.": "직접 만든 폴더를 선택한 다음 “이 폴더 사용”을 눌러 접근을 허용하세요."
   }
 }

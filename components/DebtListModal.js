@@ -1,7 +1,7 @@
 import Pressable from './SoundPressable';
 import PanelModal from './PanelModal';
 import ListExportActions from './ListExportActions';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePro } from './ProProvider';
 import { Keyboard, Modal, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +37,9 @@ export default function DebtListModal({ calculations, onClose, onUpdate, syncSta
   const [selectedName, setSelectedName] = useState(null);
   const [unpaidOnly, setUnpaidOnly] = useState(false);
   const [, setUndoExpiryTick] = useState(0);
+  const listScrollRef = useRef(null);
+  const listScrollOffset = useRef(0);
+  const restoreListScroll = useRef(false);
   useEffect(() => {
     if (!hasPro) {
       setFrom(todayKey.split('-').reverse().join('/')); setTo(todayKey.split('-').reverse().join('/'));
@@ -72,9 +75,16 @@ export default function DebtListModal({ calculations, onClose, onUpdate, syncSta
   const allSelectedRows = selectedId === null ? [] : selectedDebtRows(calculations, selectedId, amountField);
   const selectedRows = selectedId === null ? [] : rows.filter(row => selectedId.includes(row.id));
   const selectedRow = allSelectedRows[0];
+  useEffect(() => {
+    if (!selectedRow && restoreListScroll.current) {
+      restoreListScroll.current = false;
+      listScrollRef.current?.scrollTo({ y: listScrollOffset.current, animated: false });
+    }
+  }, [selectedRow]);
   const groups = groupDebtRows(rows, amountField);
   const visibleRows = selectedRow ? selectedRows : groups.map(group => group.rows[0]);
   const openRows = entries => { setSelectedId(entries.map(row => row.id)); setError(''); Keyboard.dismiss(); };
+  const backToList = () => { restoreListScroll.current = true; setSelectedId(null); setError(''); };
   const names = debtNames(calculations, search, amountField);
   const chooseName = name => {
     setSelectedName(name); setPicker(false);
@@ -140,7 +150,7 @@ export default function DebtListModal({ calculations, onClose, onUpdate, syncSta
     } catch { setError(t('Save failed')); }
     finally { setSaving(false); }
   };
-  return <PanelModal inline={inline} transparent animationType="fade" visible onRequestClose={() => { if (!saving) { if (draft) { setDraft(null); setError(''); } else if (selectedRow) { setSelectedId(null); setError(''); } else if (searchVisible) setSearchVisible(false); else if (picker) setPicker(false); else onClose?.(); } }}>
+  return <PanelModal inline={inline} transparent animationType="fade" visible onRequestClose={() => { if (!saving) { if (draft) { setDraft(null); setError(''); } else if (selectedRow) { backToList(); } else if (searchVisible) setSearchVisible(false); else if (picker) setPicker(false); else onClose?.(); } }}>
     <KeyboardModalFrame style={[s.backdrop, inline && { padding: 0, backgroundColor: 'transparent' }]}>
       <View style={[s.panel, landscape && { padding: 8, gap: 4 }, selectedRow && { height: '95%' }, inline && { flex: 1, minHeight: 0, maxHeight: '100%', maxWidth: '100%', borderRadius: 0, backgroundColor: '#1e293b' }, inline && landscape && { position: 'relative' }]}>
         <View style={s.header}>
@@ -269,7 +279,7 @@ export default function DebtListModal({ calculations, onClose, onUpdate, syncSta
               selectedRows.reduce((sum, row) => sum + getAmount(row[amountField]), 0),
             )}
           </View>}
-          <ScrollView key={selectedRow ? selectedRow.id : 'list'} keyboardShouldPersistTaps="handled" style={inline || selectedRow ? { flex: 1, minHeight: 0 } : { flexShrink: 1 }} contentContainerStyle={inline || selectedRow ? { flexGrow: 1, paddingBottom: inline && landscape ? 36 : 0 } : undefined}>
+          <ScrollView ref={listScrollRef} onScroll={event => { if (!selectedRow) listScrollOffset.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} key={selectedRow ? selectedRow.id : 'list'} keyboardShouldPersistTaps="handled" style={inline || selectedRow ? { flex: 1, minHeight: 0 } : { flexShrink: 1 }} contentContainerStyle={inline || selectedRow ? { flexGrow: 1, paddingBottom: inline && landscape ? 36 : 0 } : undefined}>
             {!visibleRows.length && <Text style={s.text}>{t(filterUnpaid ? invoice ? 'No unpaid invoices match these filters.' : 'No unpaid debts match these filters.' : invoice ? 'No invoices in this date range.' : 'No debts in this date range.')}</Text>}
             {visibleRows.map((row, index) => {
               const group = !selectedRow ? groups[index] : null;
@@ -307,7 +317,7 @@ export default function DebtListModal({ calculations, onClose, onUpdate, syncSta
           </ScrollView>
           {selectedRow && <ListExportActions floating={inline && landscape} rows={selectedRows} amountField={amountField} summary={selectedRow.title || t('Untitled')} accessibilityLabel={`${t('Share')}: ${selectedRow.title || t('Untitled')}`} backupRow={selectedRow} />}
           {!selectedRow && <ListExportActions floating={inline && landscape} rows={rows} amountField={amountField} summary={[rangeLabel, selectedName !== null ? `${t('Name')}: ${selectedName}` : '', filterUnpaid ? t('Unpaid only') : ''].filter(Boolean).join(' | ')} backupRows={rows} />}
-          {selectedRow ? button(t('Back'), () => { setSelectedId(null); setError(''); }, saving) : !inline && button(t('Close'), onClose, saving)}
+          {selectedRow ? button(t('Back'), backToList, saving) : !inline && button(t('Close'), onClose, saving)}
         </>}
       </View>
     </KeyboardModalFrame>
